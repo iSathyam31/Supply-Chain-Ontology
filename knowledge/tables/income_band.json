@@ -1,0 +1,29 @@
+{
+    "table_name": "INCOME_BAND",
+    "table_description": "Income band dimension. Defines income ranges for household demographics.",
+    "use_cases": [
+        "Income-based segmentation"
+    ],
+    "data_quality_notes": [
+        "IB_INCOME_BAND_SK is the surrogate key",
+        "Tiny dimension (~20 rows)",
+        "Join from HOUSEHOLD_DEMOGRAPHICS via HD_INCOME_BAND_SK"
+    ],
+    "key_columns": [
+        {
+            "name": "IB_INCOME_BAND_SK",
+            "type": "INT",
+            "description": "Surrogate PK"
+        },
+        {
+            "name": "IB_LOWER_BOUND",
+            "type": "INT",
+            "description": "Lower income bound"
+        },
+        {
+            "name": "IB_UPPER_BOUND",
+            "type": "INT",
+            "description": "Upper income bound"
+        }
+    ]
+}

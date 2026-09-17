@@ -1,0 +1,45 @@
+{
+    "table_name": "WAREHOUSE",
+    "table_description": "Warehouse dimension. Warehouse locations and capacity.",
+    "use_cases": [
+        "Warehouse performance",
+        "Fulfillment analysis",
+        "Inventory distribution"
+    ],
+    "data_quality_notes": [
+        "W_WAREHOUSE_SK is the surrogate key",
+        "Small dimension"
+    ],
+    "key_columns": [
+        {
+            "name": "W_WAREHOUSE_SK",
+            "type": "INT",
+            "description": "Surrogate PK"
+        },
+        {
+            "name": "W_WAREHOUSE_ID",
+            "type": "VARCHAR",
+            "description": "Business key"
+        },
+        {
+            "name": "W_WAREHOUSE_NAME",
+            "type": "VARCHAR",
+            "description": "Name"
+        },
+        {
+            "name": "W_WAREHOUSE_SQ_FT",
+            "type": "INT",
+            "description": "Square footage"
+        },
+        {
+            "name": "W_STATE",
+            "type": "VARCHAR",
+            "description": "State"
+        },
+        {
+            "name": "W_COUNTRY",
+            "type": "VARCHAR",
+            "description": "Country"
+        }
+    ]
+}

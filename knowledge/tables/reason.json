@@ -1,0 +1,29 @@
+{
+    "table_name": "REASON",
+    "table_description": "Reason dimension for returns. Describes why items were returned.",
+    "use_cases": [
+        "Return reason analysis",
+        "Product quality issues"
+    ],
+    "data_quality_notes": [
+        "R_REASON_SK is the surrogate key",
+        "Very small dimension (~65 rows)"
+    ],
+    "key_columns": [
+        {
+            "name": "R_REASON_SK",
+            "type": "INT",
+            "description": "Surrogate PK"
+        },
+        {
+            "name": "R_REASON_ID",
+            "type": "VARCHAR",
+            "description": "Business key"
+        },
+        {
+            "name": "R_REASON_DESC",
+            "type": "VARCHAR",
+            "description": "Human-readable return reason"
+        }
+    ]
+}
