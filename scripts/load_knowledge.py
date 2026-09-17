@@ -25,7 +25,8 @@ def _required_env(name: str) -> str:
     value = os.getenv(name, "").strip()
     if not value:
         raise RuntimeError(
-            f"Missing {name} in .env. Add the Snowflake login value and rerun "
+            f"Missing {name} from the process environment. Add it to the "
+            "Codespaces secrets or .env, restart the Codespace, and rerun "
             "from the repository root. Cortex tokens are not Snowflake passwords."
         )
     return value
@@ -106,10 +107,17 @@ def business_documents():
             yield document(f"join-{path.stem}-{name}", "join_pattern", name, body, str(path.relative_to(ROOT)))
 
 
+def all_documents():
+    """Yield the complete ontology corpus for either ingestion backend."""
+    yield from table_documents()
+    yield from query_documents()
+    yield from business_documents()
+
+
 def load() -> int:
     if not SOURCE.exists():
         raise RuntimeError(f"Knowledge source directory does not exist: {SOURCE}")
-    docs = [*table_documents(), *query_documents(), *business_documents()]
+    docs = list(all_documents())
     conn = connection()
     try:
         with conn.cursor() as cursor:
