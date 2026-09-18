@@ -94,7 +94,15 @@ LIMIT %s""",
                     (session_id, limit),
                 )
                 columns = [column[0].lower() for column in cursor.description]
-                return [dict(zip(columns, row)) for row in cursor.fetchall()]
+                rows = []
+                for row in cursor.fetchall():
+                    record = dict(zip(columns, row))
+                    # Snowflake returns TIMESTAMP_NTZ as datetime objects;
+                    # serialize them to ISO 8601 strings for the Pydantic schema.
+                    if record.get("created_at") is not None and hasattr(record["created_at"], "isoformat"):
+                        record["created_at"] = record["created_at"].isoformat()
+                    rows.append(record)
+                return rows
         finally:
             connection.close()
 
