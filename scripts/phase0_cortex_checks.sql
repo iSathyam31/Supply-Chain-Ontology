@@ -1,0 +1,19 @@
+-- Dash migration Phase 0: account and Cortex capability checks.
+-- Run as a role allowed to inspect account parameters and Cortex availability.
+
+SELECT CURRENT_ACCOUNT() AS account_name,
+       CURRENT_REGION() AS region_name,
+       CURRENT_VERSION() AS snowflake_version;
+
+SHOW PARAMETERS LIKE 'ENABLE_CORTEX_ANALYST' IN ACCOUNT;
+SHOW PARAMETERS LIKE 'CORTEX_ENABLED_CROSS_REGION' IN ACCOUNT;
+SHOW CORTEX BASE MODELS;
+
+-- Confirm the unchanged TPC-DS source is visible before creating the spike.
+SHOW SCHEMAS IN DATABASE SNOWFLAKE_SAMPLE_DATA;
+
+SELECT TABLE_NAME, ROW_COUNT, BYTES
+FROM SNOWFLAKE_SAMPLE_DATA.INFORMATION_SCHEMA.TABLES
+WHERE TABLE_SCHEMA = 'TPCDS_SF100TCL'
+  AND TABLE_NAME IN ('DATE_DIM', 'STORE_SALES')
+ORDER BY TABLE_NAME;
