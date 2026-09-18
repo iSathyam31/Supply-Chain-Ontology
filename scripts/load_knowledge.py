@@ -14,9 +14,8 @@ import os
 
 from dotenv import load_dotenv
 
-load_dotenv()
-
 ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / ".env")
 SOURCE = Path(os.getenv("KNOWLEDGE_SOURCE_DIR", str(ROOT / "knowledge"))).resolve()
 TARGET = "SUPPLY_CHAIN_ONTOLOGY_METADATA.KNOWLEDGE.DOCS"
 

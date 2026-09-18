@@ -1,0 +1,55 @@
+{
+    "table_name": "CALL_CENTER",
+    "table_description": "Call center dimension. Attributes of call centers handling catalog orders.",
+    "use_cases": [
+        "Call center performance",
+        "Agent count analysis"
+    ],
+    "data_quality_notes": [
+        "CC_CALL_CENTER_SK is the surrogate key",
+        "SCD Type 2",
+        "Small dimension"
+    ],
+    "key_columns": [
+        {
+            "name": "CC_CALL_CENTER_SK",
+            "type": "INT",
+            "description": "Surrogate PK"
+        },
+        {
+            "name": "CC_CALL_CENTER_ID",
+            "type": "VARCHAR",
+            "description": "Business key"
+        },
+        {
+            "name": "CC_NAME",
+            "type": "VARCHAR",
+            "description": "Call center name"
+        },
+        {
+            "name": "CC_EMPLOYEES",
+            "type": "INT",
+            "description": "Employee count"
+        },
+        {
+            "name": "CC_SQ_FT",
+            "type": "INT",
+            "description": "Square footage"
+        },
+        {
+            "name": "CC_CITY",
+            "type": "VARCHAR",
+            "description": "City"
+        },
+        {
+            "name": "CC_STATE",
+            "type": "VARCHAR",
+            "description": "State"
+        },
+        {
+            "name": "CC_COUNTRY",
+            "type": "VARCHAR",
+            "description": "Country"
+        }
+    ]
+}

@@ -1,0 +1,38 @@
+{
+    "table_name": "INVENTORY",
+    "table_description": "Fact table tracking inventory levels. Records quantity on hand for each item at each warehouse on a given date.",
+    "use_cases": [
+        "Inventory level monitoring",
+        "Stock-out analysis",
+        "Warehouse capacity planning",
+        "Inventory turnover calculation"
+    ],
+    "data_quality_notes": [
+        "INV_DATE_SK joins to DATE_DIM — snapshot date",
+        "INV_QUANTITY_ON_HAND is the count at that point in time, not a delta",
+        "Granularity: one row per (date, item, warehouse) combination",
+        "Large table — always filter by date"
+    ],
+    "key_columns": [
+        {
+            "name": "INV_DATE_SK",
+            "type": "INT",
+            "description": "FK to DATE_DIM — inventory snapshot date"
+        },
+        {
+            "name": "INV_ITEM_SK",
+            "type": "INT",
+            "description": "FK to ITEM"
+        },
+        {
+            "name": "INV_WAREHOUSE_SK",
+            "type": "INT",
+            "description": "FK to WAREHOUSE"
+        },
+        {
+            "name": "INV_QUANTITY_ON_HAND",
+            "type": "INT",
+            "description": "Units in stock at that point"
+        }
+    ]
+}
