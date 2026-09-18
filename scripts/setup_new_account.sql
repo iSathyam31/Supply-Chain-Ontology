@@ -1,0 +1,126 @@
+-- Supply Chain Ontology: fresh Snowflake account setup.
+-- Run as ACCOUNTADMIN in the replacement account.
+-- This creates metadata objects only. TPC-DS remains in the shared source:
+--   SNOWFLAKE_SAMPLE_DATA.TPCDS_SF100TCL
+-- No passwords, tokens, or private keys belong in this file.
+
+USE ROLE ACCOUNTADMIN;
+
+-- 1. Metadata database and schemas.
+CREATE DATABASE IF NOT EXISTS SUPPLY_CHAIN_ONTOLOGY_METADATA
+  COMMENT = 'Metadata and Cortex objects for the Supply Chain Ontology project.';
+USE DATABASE SUPPLY_CHAIN_ONTOLOGY_METADATA;
+CREATE SCHEMA IF NOT EXISTS DASH;
+CREATE SCHEMA IF NOT EXISTS KNOWLEDGE
+  COMMENT = 'Ontology documents and application learnings.';
+
+-- 2. Application role and controlled warehouses.
+CREATE ROLE IF NOT EXISTS SUPPLY_CHAIN_ONTOLOGY_APP
+  COMMENT = 'Backend role for the Supply Chain Ontology application.';
+
+CREATE WAREHOUSE IF NOT EXISTS SUPPLY_CHAIN_ONTOLOGY_WH
+  WAREHOUSE_SIZE = 'XSMALL'
+  AUTO_SUSPEND = 60
+  AUTO_RESUME = TRUE
+  INITIALLY_SUSPENDED = TRUE
+  COMMENT = 'Small warehouse for controlled ontology query execution.';
+
+CREATE WAREHOUSE IF NOT EXISTS SUPPLY_CHAIN_ONTOLOGY_SEARCH_WH
+  WAREHOUSE_SIZE = 'XSMALL'
+  AUTO_SUSPEND = 60
+  AUTO_RESUME = TRUE
+  INITIALLY_SUSPENDED = TRUE
+  COMMENT = 'Small warehouse for ontology Cortex Search refreshes.';
+
+GRANT USAGE ON WAREHOUSE SUPPLY_CHAIN_ONTOLOGY_WH
+  TO ROLE SUPPLY_CHAIN_ONTOLOGY_APP;
+GRANT USAGE ON WAREHOUSE SUPPLY_CHAIN_ONTOLOGY_SEARCH_WH
+  TO ROLE SUPPLY_CHAIN_ONTOLOGY_APP;
+GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE_SAMPLE_DATA
+  TO ROLE SUPPLY_CHAIN_ONTOLOGY_APP;
+GRANT DATABASE ROLE SNOWFLAKE.CORTEX_USER
+  TO ROLE SUPPLY_CHAIN_ONTOLOGY_APP;
+
+-- 3. Semantic view over the unchanged shared TPC-DS tables.
+CREATE OR REPLACE SEMANTIC VIEW DASH.RETAIL_SALES_SPIKE
+  TABLES (
+    store_sales AS SNOWFLAKE_SAMPLE_DATA.TPCDS_SF100TCL.STORE_SALES
+      PRIMARY KEY (SS_ITEM_SK, SS_TICKET_NUMBER)
+      WITH SYNONYMS ('store transactions', 'in-store sales')
+      COMMENT = 'Store sales line items from TPC-DS SF100TCL.',
+    date_dim AS SNOWFLAKE_SAMPLE_DATA.TPCDS_SF100TCL.DATE_DIM
+      PRIMARY KEY (D_DATE_SK)
+      WITH SYNONYMS ('calendar', 'dates')
+      COMMENT = 'Calendar dimension for sales filtering and grouping.'
+  )
+  RELATIONSHIPS (
+    sales_to_date AS
+      store_sales (SS_SOLD_DATE_SK) REFERENCES date_dim (D_DATE_SK)
+  )
+  FACTS (
+    store_sales.ext_sales_price AS SS_EXT_SALES_PRICE
+      COMMENT = 'Extended sales price for a store line item.',
+    store_sales.net_profit AS SS_NET_PROFIT
+      COMMENT = 'Net profit; negative values are valid.'
+  )
+  DIMENSIONS (
+    date_dim.year AS D_YEAR WITH SYNONYMS ('calendar year'),
+    date_dim.month AS D_MOY WITH SYNONYMS ('month of year')
+  )
+  METRICS (
+    store_sales.total_revenue AS SUM(store_sales.ext_sales_price)
+      COMMENT = 'Total store revenue.'
+  )
+  COMMENT = 'Retail sales semantic view for the Supply Chain Ontology project.';
+
+-- 4. Knowledge and learning tables.
+CREATE TABLE IF NOT EXISTS KNOWLEDGE.DOCS (
+    DOC_ID       VARCHAR NOT NULL,
+    DOC_TYPE     VARCHAR NOT NULL,
+    TITLE        VARCHAR,
+    TABLE_NAME   VARCHAR,
+    BODY         VARCHAR NOT NULL,
+    SOURCE_FILE  VARCHAR,
+    UPDATED_AT   TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+    CONSTRAINT DOCS_PK PRIMARY KEY (DOC_ID)
+);
+
+CREATE TABLE IF NOT EXISTS KNOWLEDGE.LEARNINGS (
+    LEARNING_ID   VARCHAR NOT NULL,
+    LEARNING_TYPE VARCHAR NOT NULL,
+    QUESTION      VARCHAR,
+    BODY          VARCHAR NOT NULL,
+    SQL_TEXT      VARCHAR,
+    ROW_COUNT     NUMBER,
+    RETRY_COUNT   NUMBER,
+    CREATED_AT    TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+    CONSTRAINT LEARNINGS_PK PRIMARY KEY (LEARNING_ID)
+);
+
+ALTER TABLE KNOWLEDGE.DOCS SET CHANGE_TRACKING = TRUE;
+ALTER TABLE KNOWLEDGE.LEARNINGS SET CHANGE_TRACKING = TRUE;
+
+-- 5. Metadata permissions.
+GRANT USAGE ON DATABASE SUPPLY_CHAIN_ONTOLOGY_METADATA
+  TO ROLE SUPPLY_CHAIN_ONTOLOGY_APP;
+GRANT USAGE ON SCHEMA SUPPLY_CHAIN_ONTOLOGY_METADATA.DASH
+  TO ROLE SUPPLY_CHAIN_ONTOLOGY_APP;
+GRANT SELECT ON SEMANTIC VIEW SUPPLY_CHAIN_ONTOLOGY_METADATA.DASH.RETAIL_SALES_SPIKE
+  TO ROLE SUPPLY_CHAIN_ONTOLOGY_APP;
+GRANT USAGE ON SCHEMA SUPPLY_CHAIN_ONTOLOGY_METADATA.KNOWLEDGE
+  TO ROLE SUPPLY_CHAIN_ONTOLOGY_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE SUPPLY_CHAIN_ONTOLOGY_METADATA.KNOWLEDGE.DOCS
+  TO ROLE SUPPLY_CHAIN_ONTOLOGY_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE SUPPLY_CHAIN_ONTOLOGY_METADATA.KNOWLEDGE.LEARNINGS
+  TO ROLE SUPPLY_CHAIN_ONTOLOGY_APP;
+
+SHOW SEMANTIC VIEWS IN SCHEMA SUPPLY_CHAIN_ONTOLOGY_METADATA.DASH;
+SHOW TABLES IN SCHEMA SUPPLY_CHAIN_ONTOLOGY_METADATA.KNOWLEDGE;
+
+-- Cortex Search is optional. Trial accounts may reject its embedding
+-- function (for example, EMBED_TEXT_1024 is not available). Run
+-- scripts/cortex_search_setup.sql only after the account supports embeddings.
+
+-- After this script succeeds, attach the app role to a dedicated service user:
+-- GRANT ROLE SUPPLY_CHAIN_ONTOLOGY_APP TO USER <BACKEND_SERVICE_USER>;
+-- Do not put the user's password in this file.
