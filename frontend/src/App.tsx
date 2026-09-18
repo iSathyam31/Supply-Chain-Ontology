@@ -1,0 +1,168 @@
+import { FormEvent, useEffect, useState } from "react";
+import { ArrowUp, BarChart3, Database, Gauge, LoaderCircle, Plus, ShieldCheck, Sparkles } from "lucide-react";
+
+type ChatResponse = {
+  session_id: string;
+  insight: string;
+  generated_sql?: string;
+  validated_sql?: string;
+  validation: { valid: boolean; errors: string[]; warnings: string[] };
+  cost_estimate?: { estimated: boolean; gigabytes?: number; approved: boolean; error?: string };
+  result?: { columns: string[]; rows: Record<string, unknown>[]; row_count: number };
+  status: "answered" | "approval_required" | "generated" | "failed";
+};
+
+type Turn = { question: string; answer: ChatResponse };
+
+type HistoryMessage = {
+  role: "user" | "assistant";
+  content: string;
+  generated_sql: string | null;
+  validated_sql: string | null;
+  status: ChatResponse["status"] | null;
+  cost_gb: number | null;
+  row_count: number | null;
+};
+
+const SESSION_STORAGE_KEY = "supply-chain-ontology.session_id";
+
+const suggestions = [
+  "What was total store revenue for 2001?",
+  "Compare store revenue by month for 2001",
+  "Show the top five products by store revenue in 2001",
+];
+
+function getOrCreateSessionId(): string {
+  const existing = localStorage.getItem(SESSION_STORAGE_KEY);
+  if (existing) return existing;
+  const created = crypto.randomUUID();
+  localStorage.setItem(SESSION_STORAGE_KEY, created);
+  return created;
+}
+
+function turnsFromHistory(sessionId: string, messages: HistoryMessage[]): Turn[] {
+  const turns: Turn[] = [];
+  let pendingQuestion: string | null = null;
+  for (const message of messages) {
+    if (message.role === "user") {
+      pendingQuestion = message.content;
+      continue;
+    }
+    if (pendingQuestion === null) continue;
+    turns.push({
+      question: pendingQuestion,
+      answer: {
+        session_id: sessionId,
+        insight: message.content,
+        generated_sql: message.generated_sql ?? undefined,
+        validated_sql: message.validated_sql ?? undefined,
+        validation: { valid: true, errors: [], warnings: [] },
+        cost_estimate: message.cost_gb != null
+          ? { estimated: true, gigabytes: message.cost_gb, approved: true }
+          : undefined,
+        result: message.row_count != null
+          ? { columns: [], rows: [], row_count: message.row_count }
+          : undefined,
+        status: message.status ?? "answered",
+      },
+    });
+    pendingQuestion = null;
+  }
+  return turns;
+}
+
+export default function App() {
+  const [sessionId, setSessionId] = useState(getOrCreateSessionId);
+  const [question, setQuestion] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    setHistoryLoaded(false);
+    fetch(`/api/sessions/${sessionId}/history`)
+      .then((response) => (response.ok ? response.json() : { messages: [] }))
+      .then((payload: { messages: HistoryMessage[] }) => {
+        if (cancelled) return;
+        setTurns(turnsFromHistory(sessionId, payload.messages ?? []));
+      })
+      .catch(() => {
+        if (!cancelled) setTurns([]);
+      })
+      .finally(() => {
+        if (!cancelled) setHistoryLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId]);
+
+  async function submit(event?: FormEvent) {
+    event?.preventDefault();
+    if (!question.trim() || busy) return;
+    const asked = question;
+    setBusy(true); setError(""); setQuestion("");
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: asked, session_id: sessionId, execute: true }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "The request failed.");
+      setTurns((current) => [...current, { question: asked, answer: payload }]);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The request failed.");
+    } finally { setBusy(false); }
+  }
+
+  function startNewChat() {
+    const created = crypto.randomUUID();
+    localStorage.setItem(SESSION_STORAGE_KEY, created);
+    setSessionId(created);
+    setTurns([]);
+    setError("");
+  }
+
+  return <main className="app-shell">
+    <aside className="sidebar">
+      <div className="brand"><span className="brand-mark"><Sparkles size={17} /></span><span>dash</span></div>
+      <div className="side-copy"><span className="eyebrow">SUPPLY CHAIN ONTOLOGY</span><h1>Ask the<br /><em>warehouse.</em></h1><p>Grounded answers from TPC-DS SF100TCL, protected by a cost-aware execution path.</p></div>
+      <button className="new-chat" onClick={startNewChat}><Plus size={14} /> New chat</button>
+      <div className="side-status"><span className="pulse" /> <span>Semantic view online</span><small>RETAIL_SALES_SPIKE</small></div>
+      <div className="side-footer"><span>METADATA</span><strong>SUPPLY_CHAIN_ONTOLOGY_METADATA</strong><span>DATA SOURCE</span><strong>SNOWFLAKE_SAMPLE_DATA</strong></div>
+    </aside>
+    <section className="workspace">
+      <header className="topbar"><div><span className="eyebrow">ANALYTICS CONSOLE</span><h2>Retail intelligence</h2></div><div className="top-meta"><span><ShieldCheck size={15} /> Cortex guarded</span><span><Database size={15} /> SF100TCL</span></div></header>
+      <div className="content">
+        {turns.length === 0 && <>
+          <section className="intro"><div className="intro-icon"><BarChart3 size={22} /></div><div><p className="eyebrow">NATURAL LANGUAGE QUERY</p><h3>What would you like to understand?</h3><p>Ask about sales, returns, inventory, customers, or trends. Every generated statement is validated before it can reach Snowflake.</p></div></section>
+          <div className="suggestions">{suggestions.map((item) => <button key={item} onClick={() => setQuestion(item)}>{item}<ArrowUp size={14} /></button>)}</div>
+        </>}
+        {historyLoaded && turns.map((turn, index) => (
+          <div className="turn" key={index}>
+            <p className="question-echo">{turn.question}</p>
+            <Answer answer={turn.answer} />
+          </div>
+        ))}
+        <form className="query-box" onSubmit={submit}><textarea value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your retail data..." rows={3} /><div className="query-actions"><span>Read-only analysis · 10 GB cost threshold</span><button className="send" type="submit" disabled={busy || !question.trim()}>{busy ? <LoaderCircle className="spin" size={18} /> : <ArrowUp size={18} />}<span>{busy ? "Thinking" : "Ask Dash"}</span></button></div></form>
+        {error && <div className="notice error">{error}</div>}
+        {busy && <div className="thinking"><LoaderCircle className="spin" size={18} /><span>Consulting the semantic view and checking query cost...</span></div>}
+      </div>
+    </section>
+  </main>;
+}
+
+function Answer({ answer }: { answer: ChatResponse }) {
+  const rows = answer.result?.rows ?? [];
+  return <section className="answer">
+    <div className="answer-head"><div><span className="eyebrow">DASH RESPONSE</span><h3>{answer.status === "approval_required" ? "Approval needed" : "Analysis complete"}</h3></div><span className={`status ${answer.status}`}><Gauge size={14} /> {answer.status.replace("_", " ")}</span></div>
+    <p className="insight">{answer.insight}</p>
+    {answer.cost_estimate && <div className="metrics"><div><span>ESTIMATED SCAN</span><strong>{answer.cost_estimate.gigabytes?.toFixed(2) ?? "n/a"} GB</strong></div><div><span>GUARD STATUS</span><strong>{answer.cost_estimate.approved ? "Approved" : "Blocked"}</strong></div><div><span>ROWS RETURNED</span><strong>{answer.result?.row_count ?? "Pending"}</strong></div></div>}
+    {answer.validation.warnings.length > 0 && <div className="notice">{answer.validation.warnings.join(" ")}</div>}
+    {answer.validated_sql && <details><summary>View validated SQL</summary><pre>{answer.validated_sql}</pre></details>}
+    {rows.length > 0 && <div className="table-wrap"><table><thead><tr>{answer.result?.columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index}>{answer.result?.columns.map((column) => <td key={column}>{String(row[column] ?? "")}</td>)}</tr>)}</tbody></table></div>}
+  </section>;
+}
