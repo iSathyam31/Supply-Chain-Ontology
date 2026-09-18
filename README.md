@@ -197,6 +197,21 @@ Test the model directly from Codespaces:
 python -c "import boto3; c=boto3.client('bedrock-runtime', region_name='us-east-1'); r=c.invoke_model(modelId='amazon.titan-embed-text-v2:0', body='{""inputText"":""test embedding"",""dimensions"":1024,""normalize"":true}', contentType='application/json', accept='application/json'); print('Bedrock embedding reachable:', r['ResponseMetadata']['HTTPStatusCode'])"
 ```
 
+You do not need the AWS CLI for this project. `boto3` is included in
+`scripts/requirements-ingestion.txt`. Verify the AWS identity directly:
+
+```bash
+python - <<'PY'
+from dotenv import load_dotenv
+import boto3
+import os
+
+load_dotenv('.env')
+identity = boto3.client('sts', region_name=os.getenv('AWS_REGION', 'us-east-1'))
+print(identity.get_caller_identity()['Arn'])
+PY
+```
+
 Then run the ingestion command:
 
 ```powershell
@@ -204,9 +219,36 @@ pip install -r scripts/requirements-ingestion.txt
 python scripts/load_knowledge_qdrant.py
 ```
 
-Local vectors are stored in `.qdrant/` and are ignored by Git. Set
-`QDRANT_URL` and `QDRANT_API_KEY` to use Qdrant Cloud. This path does not use
-Cortex Search or store embeddings in Snowflake.
+Local vectors are stored in `.qdrant/` and are ignored by Git. This is fine for
+a single Codespace during development, but the data does not persist across
+Codespace rebuilds and is not shared across backend instances. Use Qdrant
+Cloud for anything beyond local testing.
+
+### Qdrant Cloud setup (production)
+
+1. Go to [cloud.qdrant.io](https://cloud.qdrant.io) and create a free account.
+2. Create a cluster (the free tier is enough for this corpus size).
+3. Open the cluster and copy:
+   - **Cluster URL** (looks like `https://xxxxxxxx.us-east4-0.gcp.cloud.qdrant.io:6333`)
+   - **API key** (create one under the cluster's API Keys tab)
+4. Set these in `.env` (or Codespaces secrets):
+
+```env
+QDRANT_URL=https://xxxxxxxx.us-east4-0.gcp.cloud.qdrant.io:6333
+QDRANT_API_KEY=your-qdrant-api-key
+```
+
+5. Leave `QDRANT_LOCAL_PATH` as-is; it is only used when `QDRANT_URL` is empty.
+6. Re-run ingestion so the vectors land in the cloud cluster instead of the
+   local `.qdrant/` directory:
+
+```bash
+python scripts/load_knowledge_qdrant.py
+```
+
+No code changes are needed for this switch — [backend/knowledge_retrieval.py](backend/knowledge_retrieval.py)
+already checks `QDRANT_URL`/`QDRANT_API_KEY` first and falls back to local
+storage only when they are empty.
 
 ### Minimal Codespaces environment
 
@@ -239,6 +281,46 @@ for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"):
 	print(name, bool(os.getenv(name)))
 PY
 ```
+
+## Chat History Persistence
+
+Chat sessions and messages are stored in Snowflake, not in memory or the
+browser. This means conversations survive backend restarts and are shared
+across any number of backend instances.
+
+Run once as `ACCOUNTADMIN`:
+
+```text
+scripts/chat_history_setup.sql
+```
+
+This creates:
+
+```text
+SUPPLY_CHAIN_ONTOLOGY_METADATA.APP.SESSIONS
+SUPPLY_CHAIN_ONTOLOGY_METADATA.APP.MESSAGES
+```
+
+[backend/chat_store.py](backend/chat_store.py) writes the user question and
+the assistant's response (including generated SQL, validation status, cost
+estimate, and row count) after every `/api/chat` call. This uses the same
+`SNOWFLAKE_USER`/`SNOWFLAKE_PASSWORD` already configured for query execution
+— no new credentials are needed.
+
+Endpoints:
+
+```text
+GET    /api/sessions/{session_id}/history   rehydrate a conversation
+DELETE /api/sessions/{session_id}           clear a conversation
+```
+
+The React frontend stores `session_id` in `localStorage`, loads history on
+page load, and appends new turns as they happen. Click **New chat** to start
+a fresh session.
+
+If `SNOWFLAKE_PASSWORD` is not configured, persistence is silently skipped
+(`ChatStoreUnavailable` is caught) so the chat flow keeps working without
+history — this matches the same fail-open behavior as query execution.
 
 Install and index the corpus:
 
