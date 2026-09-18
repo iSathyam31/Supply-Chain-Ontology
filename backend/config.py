@@ -10,7 +10,7 @@ except ImportError:  # Optional until the root dependency set is installed.
     def load_dotenv() -> None:
         return None
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
 @dataclass(frozen=True)
