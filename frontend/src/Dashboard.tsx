@@ -16,7 +16,7 @@ const API_BASE = import.meta.env.VITE_API_URL || "";
 export default function Dashboard({ sessionId, fastMode }: { sessionId: string, fastMode: boolean }) {
   const [kpis, setKpis] = useState<DashboardKpiResponse | null>(null);
   const [loadingKpis, setLoadingKpis] = useState(true);
-  
+
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -35,7 +35,7 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
       .then((data) => {
         if (!cancelled && data) setKpis(data);
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (!cancelled) setLoadingKpis(false);
       });
@@ -57,7 +57,7 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
       });
       const payload: ChatResponse = await response.json();
       if (!response.ok) throw new Error((payload as any).detail ?? "The request failed.");
-      
+
       if (payload.status === "failed" || payload.status === "approval_required") {
         setError(payload.insight + (payload.validation?.errors?.length ? " " + payload.validation.errors.join(", ") : ""));
         setChartData(null);
@@ -70,23 +70,23 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
           const lower = c.toLowerCase();
           return lower.includes("total") || lower.includes("sum") || lower.includes("revenue") || lower.includes("profit") || lower.includes("amount") || lower.includes("count") || lower.includes("units");
         });
-        
+
         let xCol = result.columns.find((c) => {
           if (c === yCol) return false;
           const lower = c.toLowerCase();
-          return lower.includes("date") || lower.includes("month") || lower.includes("year") || 
-                 lower.includes("name") || lower.includes("category") || lower.includes("reason") || lower.includes("state") || lower.includes("store");
+          return lower.includes("date") || lower.includes("month") || lower.includes("year") ||
+            lower.includes("name") || lower.includes("category") || lower.includes("reason") || lower.includes("state") || lower.includes("store");
         });
 
         if (!yCol && !xCol) {
-            xCol = result.columns[0];
-            yCol = result.columns[1];
+          xCol = result.columns[0];
+          yCol = result.columns[1];
         } else if (!yCol) {
-            yCol = result.columns.find((c) => c !== xCol) || result.columns[1];
+          yCol = result.columns.find((c) => c !== xCol) || result.columns[1];
         } else if (!xCol) {
-            xCol = result.columns.find((c) => c !== yCol) || result.columns[0];
+          xCol = result.columns.find((c) => c !== yCol) || result.columns[0];
         }
-        
+
         const formattedData = result.rows.map(row => ({
           ...row,
           [yCol]: Number(row[yCol]) || 0
@@ -105,8 +105,8 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The request failed.");
       setChartData(null);
-    } finally { 
-      setBusy(false); 
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -166,10 +166,10 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
           </div>
           <form className="builder-form" onSubmit={submit}>
             <div className="input-wrap">
-              <input 
-                value={question} 
-                onChange={(event) => setQuestion(event.target.value)} 
-                placeholder="e.g. Revenue by month in 2001..." 
+              <input
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                placeholder="e.g. Revenue by month in 2001..."
                 disabled={busy}
               />
               <button className="generate-btn" type="submit" disabled={busy || !question.trim()}>
@@ -179,10 +179,10 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
             </div>
           </form>
         </header>
-        
+
         <div className="chart-display">
           {error && <div className="chart-error">{error}</div>}
-          
+
           {chartData ? (
             <div className="recharts-wrapper">
               <h4>{question}</h4>
@@ -190,30 +190,30 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
                 {chartData.type === "bar" ? (
                   <BarChart data={chartData.data} margin={{ top: 20, right: 30, left: 20, bottom: 50 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
-                    <XAxis dataKey={chartData.xAxis} tickFormatter={(val) => formatValue(val)} tick={{fill: '#888', fontSize: 12}} tickMargin={12} angle={chartData.data.length > 5 ? -45 : 0} textAnchor={chartData.data.length > 5 ? "end" : "middle"} stroke="rgba(255,255,255,0.1)" />
-                    <YAxis tickFormatter={(val) => formatValue(val)} tick={{fill: '#888', fontSize: 12}} stroke="rgba(255,255,255,0.1)" />
-                    <Tooltip 
+                    <XAxis dataKey={chartData.xAxis} tickFormatter={(val) => formatValue(val)} tick={{ fill: '#888', fontSize: 12 }} tickMargin={12} angle={chartData.data.length > 5 ? -45 : 0} textAnchor={chartData.data.length > 5 ? "end" : "middle"} stroke="rgba(255,255,255,0.1)" />
+                    <YAxis tickFormatter={(val) => formatValue(val)} tick={{ fill: '#888', fontSize: 12 }} stroke="rgba(255,255,255,0.1)" />
+                    <Tooltip
                       formatter={(value: any) => formatValue(value)}
                       contentStyle={{ backgroundColor: 'rgba(20,20,20,0.9)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', backdropFilter: 'blur(10px)' }}
                     />
                     <Bar dataKey={chartData.yAxis} fill="url(#colorGradient)" radius={[6, 6, 0, 0]} />
                     <defs>
                       <linearGradient id="colorGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#4ade80" stopOpacity={1}/>
-                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={1}/>
+                        <stop offset="5%" stopColor="#4ade80" stopOpacity={1} />
+                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={1} />
                       </linearGradient>
                     </defs>
                   </BarChart>
                 ) : (
                   <LineChart data={chartData.data} margin={{ top: 20, right: 30, left: 20, bottom: 50 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
-                    <XAxis dataKey={chartData.xAxis} tickFormatter={(val) => formatValue(val)} tick={{fill: '#888', fontSize: 12}} tickMargin={12} stroke="rgba(255,255,255,0.1)" />
-                    <YAxis tickFormatter={(val) => formatValue(val)} tick={{fill: '#888', fontSize: 12}} stroke="rgba(255,255,255,0.1)" />
-                    <Tooltip 
+                    <XAxis dataKey={chartData.xAxis} tickFormatter={(val) => formatValue(val)} tick={{ fill: '#888', fontSize: 12 }} tickMargin={12} stroke="rgba(255,255,255,0.1)" />
+                    <YAxis tickFormatter={(val) => formatValue(val)} tick={{ fill: '#888', fontSize: 12 }} stroke="rgba(255,255,255,0.1)" />
+                    <Tooltip
                       formatter={(value: any) => formatValue(value)}
-                      contentStyle={{ backgroundColor: 'rgba(20,20,20,0.9)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', backdropFilter: 'blur(10px)' }}
+                      contentStyle={{ backgroundColor: 'rgba(20,20,20,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', backdropFilter: 'blur(10px)' }}
                     />
-                    <Line type="monotone" dataKey={chartData.yAxis} stroke="#4ade80" strokeWidth={3} dot={{r: 4, fill: '#3b82f6', strokeWidth: 0}} activeDot={{r: 6, fill: '#4ade80'}} />
+                    <Line type="monotone" dataKey={chartData.yAxis} stroke="#4ade80" strokeWidth={3} dot={{ r: 4, fill: '#3b82f6', strokeWidth: 0 }} activeDot={{ r: 6, fill: '#4ade80' }} />
                   </LineChart>
                 )}
               </ResponsiveContainer>

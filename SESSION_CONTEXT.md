@@ -364,7 +364,7 @@ Analyst. Embeddings are not stored in Snowflake. Use
 
 ## Local Environment Configuration
 
-`.env` is ignored by Git. `.env.example` contains the expected keys:
+`.env` is ignored by Git. `.env.exampl` contains the expected keys:
 
 ```env
 SNOWFLAKE_ACCOUNT=
