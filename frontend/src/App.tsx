@@ -1,6 +1,26 @@
 import { FormEvent, useEffect, useState } from "react";
 import { ArrowUp, BarChart3, Database, Gauge, LoaderCircle, Plus, ShieldCheck, Sparkles } from "lucide-react";
 
+// ── Number formatting ─────────────────────────────────────────────────────────
+// Detects large numeric values and renders them as T / B / M / K so raw
+// numbers like 5430469098530.39 display as "5.43T" in result tables.
+function formatValue(raw: unknown): string {
+  if (raw === null || raw === undefined) return "";
+  const str = String(raw);
+  const num = Number(str);
+  if (!isNaN(num) && str.trim() !== "" && !/^\d{4}$/.test(str.trim())) {
+    const abs = Math.abs(num);
+    const sign = num < 0 ? "-" : "";
+    if (abs >= 1_000_000_000_000) return `${sign}${(abs / 1_000_000_000_000).toFixed(2)}T`;
+    if (abs >= 1_000_000_000)     return `${sign}${(abs / 1_000_000_000).toFixed(2)}B`;
+    if (abs >= 1_000_000)         return `${sign}${(abs / 1_000_000).toFixed(2)}M`;
+    if (abs >= 10_000)            return `${sign}${(abs / 1_000).toFixed(1)}K`;
+    // Smaller numbers: show up to 2 decimal places, drop trailing zeros
+    return num % 1 !== 0 ? num.toFixed(2) : str;
+  }
+  return str;
+}
+
 type ChatResponse = {
   session_id: string;
   insight: string;
@@ -149,7 +169,7 @@ export default function App() {
         ))}
         <form className="query-box" onSubmit={submit}><textarea value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your retail data..." rows={3} /><div className="query-actions"><span>Read-only analysis · 10 GB cost threshold</span><button className="send" type="submit" disabled={busy || !question.trim()}>{busy ? <LoaderCircle className="spin" size={18} /> : <ArrowUp size={18} />}<span>{busy ? "Thinking" : "Ask Dash"}</span></button></div></form>
         {error && <div className="notice error">{error}</div>}
-        {busy && <div className="thinking"><LoaderCircle className="spin" size={18} /><span>Consulting the semantic view and checking query cost...</span></div>}
+        {busy && <div className="thinking"><LoaderCircle className="spin" size={18} /><span>Analysing your question...</span></div>}
       </div>
     </section>
   </main>;
@@ -157,12 +177,23 @@ export default function App() {
 
 function Answer({ answer }: { answer: ChatResponse }) {
   const rows = answer.result?.rows ?? [];
+
+  // Log internal execution metadata to the browser console instead of
+  // cluttering the UI with scan sizes, guard status, and row counts.
+  if (answer.cost_estimate) {
+    console.group("[Dash] Query execution metadata");
+    console.log("Status       :", answer.status);
+    console.log("Estimated GB :", answer.cost_estimate.gigabytes?.toFixed(2) ?? "n/a");
+    console.log("Guard status :", answer.cost_estimate.approved ? "Approved" : "Blocked");
+    console.log("Rows returned:", answer.result?.row_count ?? "Pending");
+    console.groupEnd();
+  }
+
   return <section className="answer">
     <div className="answer-head"><div><span className="eyebrow">DASH RESPONSE</span><h3>{answer.status === "approval_required" ? "Approval needed" : "Analysis complete"}</h3></div><span className={`status ${answer.status}`}><Gauge size={14} /> {answer.status.replace("_", " ")}</span></div>
     <p className="insight">{answer.insight}</p>
-    {answer.cost_estimate && <div className="metrics"><div><span>ESTIMATED SCAN</span><strong>{answer.cost_estimate.gigabytes?.toFixed(2) ?? "n/a"} GB</strong></div><div><span>GUARD STATUS</span><strong>{answer.cost_estimate.approved ? "Approved" : "Blocked"}</strong></div><div><span>ROWS RETURNED</span><strong>{answer.result?.row_count ?? "Pending"}</strong></div></div>}
     {answer.validation.warnings.length > 0 && <div className="notice">{answer.validation.warnings.join(" ")}</div>}
     {answer.validated_sql && <details><summary>View validated SQL</summary><pre>{answer.validated_sql}</pre></details>}
-    {rows.length > 0 && <div className="table-wrap"><table><thead><tr>{answer.result?.columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index}>{answer.result?.columns.map((column) => <td key={column}>{String(row[column] ?? "")}</td>)}</tr>)}</tbody></table></div>}
+    {rows.length > 0 && <div className="table-wrap"><table><thead><tr>{answer.result?.columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index}>{answer.result?.columns.map((column) => <td key={column}>{formatValue(row[column])}</td>)}</tr>)}</tbody></table></div>}
   </section>;
 }

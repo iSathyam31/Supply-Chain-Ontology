@@ -26,11 +26,19 @@ class ValidationResult:
 
 def validate_readonly_sql(sql: str, max_rows: int = 1000) -> ValidationResult:
     """Validate one read-only statement and add a result cap when needed."""
-    normalized = sql.strip()
+    # Strip trailing semicolons so a lone ';' appended by Cortex Analyst
+    # (e.g. on its own line after a request_id comment) is not parsed as a
+    # second empty statement by sqlparse.
+    normalized = sql.strip().rstrip(";").strip()
     if not normalized:
         return ValidationResult(False, normalized, ("SQL is empty.",))
 
-    statements = [statement for statement in sqlparse.parse(normalized) if str(statement).strip()]
+    # Filter out statements that are only whitespace or semicolons — these
+    # are sqlparse artefacts from trailing punctuation, not real statements.
+    statements = [
+        statement for statement in sqlparse.parse(normalized)
+        if str(statement).strip().rstrip(";").strip()
+    ]
     errors: list[str] = []
     warnings: list[str] = []
     if len(statements) != 1:
