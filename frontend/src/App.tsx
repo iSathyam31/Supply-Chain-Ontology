@@ -45,6 +45,7 @@ type HistoryMessage = {
 };
 
 const SESSION_STORAGE_KEY = "supply-chain-ontology.session_id";
+const API_BASE = import.meta.env.VITE_API_URL || "";
 
 const suggestions = [
   "Show me total store revenue by month in 2001",
@@ -109,7 +110,7 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     setHistoryLoaded(false);
-    fetch(`/api/sessions/${sessionId}/history`)
+    fetch(`${API_BASE}/api/sessions/${sessionId}/history`)
       .then((response) => (response.ok ? response.json() : { messages: [] }))
       .then((payload: { messages: HistoryMessage[] }) => {
         if (cancelled) return;
@@ -132,7 +133,7 @@ export default function App() {
     const asked = question;
     setBusy(true); setError(""); setQuestion("");
     try {
-      const response = await fetch("/api/chat", {
+      const response = await fetch(`${API_BASE}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: asked, session_id: sessionId, execute: true, fast_mode: fastMode }),

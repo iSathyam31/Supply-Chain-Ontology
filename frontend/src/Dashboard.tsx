@@ -11,6 +11,8 @@ type DashboardKpiResponse = {
   active_customers: number;
 };
 
+const API_BASE = import.meta.env.VITE_API_URL || "";
+
 export default function Dashboard({ sessionId, fastMode }: { sessionId: string, fastMode: boolean }) {
   const [kpis, setKpis] = useState<DashboardKpiResponse | null>(null);
   const [loadingKpis, setLoadingKpis] = useState(true);
@@ -28,7 +30,7 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
   useEffect(() => {
     let cancelled = false;
     setLoadingKpis(true);
-    fetch("/api/dashboard/kpi")
+    fetch(`${API_BASE}/api/dashboard/kpi`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data) setKpis(data);
@@ -48,7 +50,7 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
     const asked = question;
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/chat", {
+      const response = await fetch(`${API_BASE}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: asked, session_id: sessionId, execute: true, fast_mode: fastMode }),
