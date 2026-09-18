@@ -1,5 +1,10 @@
 -- Run as ACCOUNTADMIN after knowledge_setup.sql.
 -- Cortex Search indexes ontology metadata, not the TPC-DS source tables.
+--
+-- Trial-account limitation: Cortex Search may fail with an error such as
+-- "AI function EMBED_TEXT_1024 is not available for trial accounts".
+-- In that case, skip this file. Cortex Analyst and the KNOWLEDGE tables still
+-- work; enable this file after upgrading or enabling embeddings.
 
 USE ROLE ACCOUNTADMIN;
 
