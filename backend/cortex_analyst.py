@@ -29,8 +29,20 @@ class CortexAnalystClient:
         self._settings = settings
         self._timeout_seconds = timeout_seconds
 
-    def ask(self, question: str, history: list[dict[str, Any]] | None = None) -> AnalystResponse:
-        """Ask a question against the configured semantic view."""
+    def ask(
+        self,
+        question: str,
+        history: list[dict[str, Any]] | None = None,
+        knowledge_context: list[str] | None = None,
+    ) -> AnalystResponse:
+        """Ask a question against the configured semantic view.
+
+        Args:
+            question: The natural-language question to answer.
+            history: Prior conversation turns in Cortex Analyst message format.
+            knowledge_context: Retrieved ontology documents to prepend as
+                grounding context before the user question.
+        """
         question = question.strip()
         if not question:
             raise ValueError("question must not be empty")
@@ -39,10 +51,20 @@ class CortexAnalystClient:
         if not self._settings.cortex_token:
             raise CortexAnalystError("CORTEX_TOKEN is required")
 
+        # Build the user message text, optionally prefixed with retrieved context.
+        user_text = question
+        if knowledge_context:
+            context_block = "\n\n---\n\n".join(knowledge_context)
+            user_text = (
+                "Use the following ontology context to inform your answer:\n\n"
+                f"{context_block}\n\n---\n\n"
+                f"Question: {question}"
+            )
+
         messages = list(history or [])
         messages.append({
             "role": "user",
-            "content": [{"type": "text", "text": question}],
+            "content": [{"type": "text", "text": user_text}],
         })
         payload = {
             "messages": messages,
