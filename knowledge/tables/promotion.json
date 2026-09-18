@@ -1,55 +1,107 @@
 {
     "table_name": "PROMOTION",
-    "table_description": "Promotion dimension. Details of promotions applied to sales transactions.",
+    "table_description": "Promotion dimension. Describes marketing promotions applied to sales transactions — including which channels (direct mail, email, TV, radio, press, event, demo) the promotion ran on, discount amount, and the date range of the promotion. Linked from STORE_SALES.SS_PROMO_SK, CATALOG_SALES.CS_PROMO_SK, and WEB_SALES.WS_PROMO_SK.",
     "use_cases": [
-        "Promotion effectiveness",
-        "Discount analysis",
-        "Channel-specific promo performance"
+        "Promotion ROI — revenue driven vs discount cost per promotion",
+        "Channel effectiveness — which promotion channel (email vs TV vs direct mail) drives the most sales",
+        "Promotion calendar analysis — what promotions ran in a given date range",
+        "Basket uplift — average transaction size with vs without promotion",
+        "Discount depth analysis — how deep a discount was needed to drive response"
     ],
     "data_quality_notes": [
-        "P_PROMO_SK is the surrogate key",
-        "P_CHANNEL_* flags indicate which channels the promo ran on"
+        "P_PROMO_SK is the surrogate key — join fact tables on *_PROMO_SK = P_PROMO_SK",
+        "Channel flags (P_CHANNEL_DMAIL, P_CHANNEL_EMAIL, P_CHANNEL_TV, P_CHANNEL_RADIO, P_CHANNEL_PRESS, P_CHANNEL_EVENT, P_CHANNEL_DEMO) are 'Y' or 'N' strings",
+        "A promotion can run across multiple channels simultaneously — all flags can be Y",
+        "P_DISCOUNT_ACTIVE is 'Y' or 'N' — flag for whether the discount is currently active",
+        "P_START_DATE_SK and P_END_DATE_SK are FK to DATE_DIM — join to get actual dates",
+        "P_ITEM_SK optionally links to a specific item this promotion targets",
+        "Discount cost = SUM(list_price - sales_price) for transactions with this promo_sk"
     ],
     "key_columns": [
         {
             "name": "P_PROMO_SK",
             "type": "INT",
-            "description": "Surrogate PK"
+            "description": "Surrogate PK — join from sales fact tables on *_PROMO_SK"
         },
         {
             "name": "P_PROMO_ID",
             "type": "VARCHAR",
-            "description": "Business key"
+            "description": "Business key / natural ID for the promotion"
         },
         {
             "name": "P_PROMO_NAME",
             "type": "VARCHAR",
-            "description": "Promotion name"
+            "description": "Human-readable promotion name"
         },
         {
             "name": "P_START_DATE_SK",
             "type": "INT",
-            "description": "FK to DATE_DIM — promo start"
+            "description": "FK to DATE_DIM — promotion start date"
         },
         {
             "name": "P_END_DATE_SK",
             "type": "INT",
-            "description": "FK to DATE_DIM — promo end"
-        },
-        {
-            "name": "P_CHANNEL_TV",
-            "type": "VARCHAR",
-            "description": "Y/N TV channel"
-        },
-        {
-            "name": "P_CHANNEL_EMAIL",
-            "type": "VARCHAR",
-            "description": "Y/N email channel"
+            "description": "FK to DATE_DIM — promotion end date"
         },
         {
             "name": "P_DISCOUNT_ACTIVE",
             "type": "VARCHAR",
-            "description": "Y/N discount active"
+            "description": "Y/N — whether discount is active"
+        },
+        {
+            "name": "P_CHANNEL_DMAIL",
+            "type": "VARCHAR",
+            "description": "Y/N — promoted via direct mail"
+        },
+        {
+            "name": "P_CHANNEL_EMAIL",
+            "type": "VARCHAR",
+            "description": "Y/N — promoted via email"
+        },
+        {
+            "name": "P_CHANNEL_CATALOG",
+            "type": "VARCHAR",
+            "description": "Y/N — promoted via catalog"
+        },
+        {
+            "name": "P_CHANNEL_TV",
+            "type": "VARCHAR",
+            "description": "Y/N — promoted via TV"
+        },
+        {
+            "name": "P_CHANNEL_RADIO",
+            "type": "VARCHAR",
+            "description": "Y/N — promoted via radio"
+        },
+        {
+            "name": "P_CHANNEL_PRESS",
+            "type": "VARCHAR",
+            "description": "Y/N — promoted via press/print"
+        },
+        {
+            "name": "P_CHANNEL_EVENT",
+            "type": "VARCHAR",
+            "description": "Y/N — promoted via events"
+        },
+        {
+            "name": "P_CHANNEL_DEMO",
+            "type": "VARCHAR",
+            "description": "Y/N — promoted via in-store demo"
+        },
+        {
+            "name": "P_COST",
+            "type": "DECIMAL",
+            "description": "Cost of running the promotion"
+        },
+        {
+            "name": "P_RESPONSE_TARGET",
+            "type": "INT",
+            "description": "Targeted response rate for the promotion"
+        },
+        {
+            "name": "P_ITEM_SK",
+            "type": "INT",
+            "description": "Optional FK to ITEM — specific item targeted by this promotion"
         }
     ]
 }

@@ -1,38 +1,43 @@
 {
     "table_name": "INVENTORY",
-    "table_description": "Fact table tracking inventory levels. Records quantity on hand for each item at each warehouse on a given date.",
+    "table_description": "Inventory fact table. Tracks quantity on hand for items in warehouses across date snapshots. Each row represents (item, warehouse, date) = quantity_on_hand. This is NOT a cumulative table — each row is a point-in-time snapshot. Used for stockout risk, replenishment analysis, and warehouse capacity planning. Only covers catalog and web channel items (warehouse-based fulfillment), not store shelf inventory.",
     "use_cases": [
-        "Inventory level monitoring",
-        "Stock-out analysis",
-        "Warehouse capacity planning",
-        "Inventory turnover calculation"
+        "Stockout risk — identify items with zero or near-zero inventory",
+        "Inventory turnover — compare average inventory level to sales volume",
+        "Warehouse capacity analysis — total inventory volume per warehouse",
+        "Category-level inventory breadth — how many SKUs are stocked by category",
+        "Seasonal inventory planning — inventory levels by month",
+        "Slow-moving inventory — items with high inventory but low sales"
     ],
     "data_quality_notes": [
-        "INV_DATE_SK joins to DATE_DIM — snapshot date",
-        "INV_QUANTITY_ON_HAND is the count at that point in time, not a delta",
-        "Granularity: one row per (date, item, warehouse) combination",
-        "Large table — always filter by date"
+        "Each row is a POINT-IN-TIME snapshot — INV_DATE_SK identifies the date of the snapshot",
+        "To get the most recent inventory level, filter to MAX(INV_DATE_SK) per item-warehouse pair",
+        "SUM(INV_QUANTITY_ON_HAND) across all dates gives a cumulative (incorrect) figure — always filter to a specific date or date range",
+        "INV_ITEM_SK links to ITEM — use I_REC_END_DATE IS NULL to get current item version",
+        "INV_WAREHOUSE_SK links to WAREHOUSE — not to STORE (inventory covers catalog/web, not physical stores)",
+        "INV_QUANTITY_ON_HAND = 0 means the item is stocked out at that warehouse on that date",
+        "No monetary columns in INVENTORY — to compute inventory value, join to ITEM.I_CURRENT_PRICE or I_WHOLESALE_COST"
     ],
     "key_columns": [
         {
             "name": "INV_DATE_SK",
             "type": "INT",
-            "description": "FK to DATE_DIM — inventory snapshot date"
+            "description": "FK to DATE_DIM — date of the inventory snapshot"
         },
         {
             "name": "INV_ITEM_SK",
             "type": "INT",
-            "description": "FK to ITEM"
+            "description": "FK to ITEM — item being tracked"
         },
         {
             "name": "INV_WAREHOUSE_SK",
             "type": "INT",
-            "description": "FK to WAREHOUSE"
+            "description": "FK to WAREHOUSE — warehouse where inventory is held"
         },
         {
             "name": "INV_QUANTITY_ON_HAND",
             "type": "INT",
-            "description": "Units in stock at that point"
+            "description": "Units on hand at this warehouse on this date — 0 means stockout"
         }
     ]
 }

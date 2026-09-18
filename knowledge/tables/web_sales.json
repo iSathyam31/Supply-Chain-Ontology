@@ -1,65 +1,85 @@
 {
     "table_name": "WEB_SALES",
-    "table_description": "Fact table for sales through the web/online channel. One row per line item ordered online.",
+    "table_description": "Fact table for sales through the web/e-commerce channel. One row per line item in a web order. Key differentiators from store/catalog: has separate bill and ship customer and address keys, links to WEB_PAGE and WEB_SITE dimensions, and always has an ORDER_NUMBER grouping line items. In SF100TCL this is a multi-billion row table.",
     "use_cases": [
-        "Web channel revenue analysis",
-        "E-commerce performance metrics",
-        "Web vs catalog vs store comparison",
-        "Online promotion effectiveness",
-        "Web page attribution"
+        "Web channel revenue analysis by category, brand, or time period",
+        "New vs returning customer analysis using WS_BILL_CUSTOMER_SK",
+        "Web page conversion and revenue attribution via WS_WEB_PAGE_SK",
+        "Web site revenue by WS_WEB_SITE_SK",
+        "Shipping cost and logistics analysis using WS_SHIP_MODE_SK and WS_WAREHOUSE_SK",
+        "Promotion ROI on web channel using WS_PROMO_SK",
+        "Geographic revenue by ship-to address"
     ],
     "data_quality_notes": [
-        "WS_SOLD_DATE_SK can be NULL",
-        "WS_BILL_CUSTOMER_SK and WS_SHIP_CUSTOMER_SK can differ (gift orders)",
-        "WS_WEB_PAGE_SK links to the web page where the purchase happened",
-        "WS_WEB_SITE_SK identifies which website",
-        "Large table — always filter by date range"
+        "WS_SOLD_DATE_SK can be NULL — order date unknown; filter IS NOT NULL for date analysis",
+        "WS_BILL_CUSTOMER_SK = customer who pays (revenue attribution); WS_SHIP_CUSTOMER_SK = who receives (can differ for gift orders)",
+        "WS_ORDER_NUMBER groups line items in the same order — like CS_ORDER_NUMBER in catalog",
+        "WS_BILL_ADDR_SK and WS_SHIP_ADDR_SK link to CUSTOMER_ADDRESS for billing vs shipping geography",
+        "Large table (billions of rows in SF100TCL) — ALWAYS filter by date in a CTE first",
+        "WS_WEB_PAGE_SK links to WEB_PAGE for page-level attribution",
+        "WS_WEB_SITE_SK links to WEB_SITE for site-level analysis",
+        "USE WS_BILL_CUSTOMER_SK for revenue attribution; WS_SHIP_CUSTOMER_SK for logistics analysis"
     ],
     "key_columns": [
         {
             "name": "WS_SOLD_DATE_SK",
             "type": "INT",
-            "description": "FK to DATE_DIM"
-        },
-        {
-            "name": "WS_SHIP_DATE_SK",
-            "type": "INT",
-            "description": "FK to DATE_DIM"
-        },
-        {
-            "name": "WS_BILL_CUSTOMER_SK",
-            "type": "INT",
-            "description": "FK to CUSTOMER — billed to"
-        },
-        {
-            "name": "WS_SHIP_CUSTOMER_SK",
-            "type": "INT",
-            "description": "FK to CUSTOMER — shipped to"
+            "description": "FK to DATE_DIM — date of the web order"
         },
         {
             "name": "WS_ITEM_SK",
             "type": "INT",
-            "description": "FK to ITEM"
+            "description": "FK to ITEM — product ordered"
         },
         {
-            "name": "WS_WEB_PAGE_SK",
+            "name": "WS_BILL_CUSTOMER_SK",
             "type": "INT",
-            "description": "FK to WEB_PAGE"
+            "description": "FK to CUSTOMER — billing customer (use for revenue attribution)"
         },
         {
-            "name": "WS_WEB_SITE_SK",
+            "name": "WS_SHIP_CUSTOMER_SK",
             "type": "INT",
-            "description": "FK to WEB_SITE"
+            "description": "FK to CUSTOMER — shipping recipient (can differ for gift orders)"
         },
         {
-            "name": "WS_WAREHOUSE_SK",
+            "name": "WS_BILL_ADDR_SK",
             "type": "INT",
-            "description": "FK to WAREHOUSE"
+            "description": "FK to CUSTOMER_ADDRESS — billing address"
+        },
+        {
+            "name": "WS_SHIP_ADDR_SK",
+            "type": "INT",
+            "description": "FK to CUSTOMER_ADDRESS — shipping address"
         },
         {
             "name": "WS_ORDER_NUMBER",
             "type": "INT",
-            "description": "Groups line items"
+            "description": "Groups line items into a single web order"
+        },
+        {
+            "name": "WS_WEB_PAGE_SK",
+            "type": "INT",
+            "description": "FK to WEB_PAGE — page that drove the order"
+        },
+        {
+            "name": "WS_WEB_SITE_SK",
+            "type": "INT",
+            "description": "FK to WEB_SITE — website that hosted the order"
+        },
+        {
+            "name": "WS_WAREHOUSE_SK",
+            "type": "INT",
+            "description": "FK to WAREHOUSE — fulfillment warehouse"
+        },
+        {
+            "name": "WS_SHIP_MODE_SK",
+            "type": "INT",
+            "description": "FK to SHIP_MODE — shipping method chosen"
+        },
+        {
+            "name": "WS_PROMO_SK",
+            "type": "INT",
+            "description": "FK to PROMOTION — promotion applied to this line item"
         },
         {
             "name": "WS_QUANTITY",
@@ -67,19 +87,19 @@
             "description": "Units ordered"
         },
         {
-            "name": "WS_SALES_PRICE",
-            "type": "DECIMAL",
-            "description": "Actual price"
-        },
-        {
             "name": "WS_EXT_SALES_PRICE",
             "type": "DECIMAL",
-            "description": "Extended sales"
+            "description": "Extended sales amount (quantity * sales_price)"
+        },
+        {
+            "name": "WS_EXT_LIST_PRICE",
+            "type": "DECIMAL",
+            "description": "Extended list price — used to compute discount cost"
         },
         {
             "name": "WS_NET_PROFIT",
             "type": "DECIMAL",
-            "description": "Net profit"
+            "description": "Net profit — can be negative"
         }
     ]
 }
