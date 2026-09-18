@@ -1,0 +1,43 @@
+{
+    "table_name": "CATALOG_PAGE",
+    "table_description": "Catalog page dimension. Pages within printed catalogs.",
+    "use_cases": [
+        "Catalog page performance"
+    ],
+    "data_quality_notes": [
+        "CP_CATALOG_PAGE_SK is the surrogate key",
+        "Small dimension"
+    ],
+    "key_columns": [
+        {
+            "name": "CP_CATALOG_PAGE_SK",
+            "type": "INT",
+            "description": "Surrogate PK"
+        },
+        {
+            "name": "CP_CATALOG_PAGE_ID",
+            "type": "VARCHAR",
+            "description": "Business key"
+        },
+        {
+            "name": "CP_CATALOG_NUMBER",
+            "type": "INT",
+            "description": "Which catalog edition"
+        },
+        {
+            "name": "CP_CATALOG_PAGE_NUMBER",
+            "type": "INT",
+            "description": "Page number"
+        },
+        {
+            "name": "CP_TYPE",
+            "type": "VARCHAR",
+            "description": "Page type"
+        },
+        {
+            "name": "CP_DEPARTMENT",
+            "type": "VARCHAR",
+            "description": "Department"
+        }
+    ]
+}

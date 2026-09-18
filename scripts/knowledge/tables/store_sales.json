@@ -1,0 +1,87 @@
+{
+    "table_name": "STORE_SALES",
+    "table_description": "Fact table for sales through physical retail stores. This is the LARGEST table (~300 billion rows in SF100TCL). Contains one row per line item sold in a store transaction.",
+    "use_cases": [
+        "Store revenue analysis",
+        "Customer purchase behavior in physical stores",
+        "Seasonal sales trends",
+        "Product performance by store",
+        "Coupon and promotion effectiveness"
+    ],
+    "data_quality_notes": [
+        "SS_SOLD_DATE_SK can be NULL — indicates date is unknown",
+        "SS_CUSTOMER_SK can be NULL — anonymous/cash transactions",
+        "Monetary columns (SS_SALES_PRICE, SS_NET_PROFIT etc.) are DECIMAL — use SUM not COUNT for revenue",
+        "SS_QUANTITY can be 0 or negative for returns processed in-store",
+        "This table has ~300B rows in SF100TCL — ALWAYS use date filters and LIMIT",
+        "Join to DATE_DIM on SS_SOLD_DATE_SK = D_DATE_SK for date attributes",
+        "SS_NET_PROFIT = SS_NET_PAID - SS_NET_PAID_INC_TAX costs — can be negative"
+    ],
+    "key_columns": [
+        {
+            "name": "SS_SOLD_DATE_SK",
+            "type": "INT",
+            "description": "FK to DATE_DIM — date the sale occurred"
+        },
+        {
+            "name": "SS_SOLD_TIME_SK",
+            "type": "INT",
+            "description": "FK to TIME_DIM — time the sale occurred"
+        },
+        {
+            "name": "SS_ITEM_SK",
+            "type": "INT",
+            "description": "FK to ITEM — product sold"
+        },
+        {
+            "name": "SS_CUSTOMER_SK",
+            "type": "INT",
+            "description": "FK to CUSTOMER — who bought it (nullable for anonymous)"
+        },
+        {
+            "name": "SS_STORE_SK",
+            "type": "INT",
+            "description": "FK to STORE — which store"
+        },
+        {
+            "name": "SS_PROMO_SK",
+            "type": "INT",
+            "description": "FK to PROMOTION — promotion applied"
+        },
+        {
+            "name": "SS_TICKET_NUMBER",
+            "type": "INT",
+            "description": "Transaction/receipt number — groups line items"
+        },
+        {
+            "name": "SS_QUANTITY",
+            "type": "INT",
+            "description": "Units sold"
+        },
+        {
+            "name": "SS_WHOLESALE_COST",
+            "type": "DECIMAL",
+            "description": "Wholesale cost of the item"
+        },
+        {
+            "name": "SS_LIST_PRICE",
+            "type": "DECIMAL",
+            "description": "List price"
+        },
+        {
+            "name": "SS_SALES_PRICE",
+            "type": "DECIMAL",
+            "description": "Actual selling price after discounts"
+        },
+        {
+            "name": "SS_EXT_SALES_PRICE",
+            "type": "DECIMAL",
+            "description": "Extended sales = quantity * sales_price"
+        },
+        {
+            "name": "SS_NET_PROFIT",
+            "type": "DECIMAL",
+            "description": "Net profit — can be negative"
+        }
+    ]
+}

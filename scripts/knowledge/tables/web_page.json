@@ -1,0 +1,44 @@
+{
+    "table_name": "WEB_PAGE",
+    "table_description": "Web page dimension. Individual pages on the web sites.",
+    "use_cases": [
+        "Page-level attribution",
+        "Web page performance"
+    ],
+    "data_quality_notes": [
+        "WP_WEB_PAGE_SK is the surrogate key",
+        "SCD Type 2"
+    ],
+    "key_columns": [
+        {
+            "name": "WP_WEB_PAGE_SK",
+            "type": "INT",
+            "description": "Surrogate PK"
+        },
+        {
+            "name": "WP_WEB_PAGE_ID",
+            "type": "VARCHAR",
+            "description": "Business key"
+        },
+        {
+            "name": "WP_TYPE",
+            "type": "VARCHAR",
+            "description": "Page type"
+        },
+        {
+            "name": "WP_CHAR_COUNT",
+            "type": "INT",
+            "description": "Character count"
+        },
+        {
+            "name": "WP_LINK_COUNT",
+            "type": "INT",
+            "description": "Link count"
+        },
+        {
+            "name": "WP_IMAGE_COUNT",
+            "type": "INT",
+            "description": "Image count"
+        }
+    ]
+}
