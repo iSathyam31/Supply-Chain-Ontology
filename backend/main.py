@@ -1,11 +1,17 @@
 """FastAPI entry point for the Supply Chain Ontology backend."""
 
+import logging
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+
 from backend.chat_store import ChatStoreUnavailable
 from backend.config import Settings
-from backend.schemas import ChatRequest, ChatResponse, HealthResponse, SessionHistoryResponse
+from backend.schemas import ChatRequest, ChatResponse, DashboardKpiResponse, HealthResponse, SessionHistoryResponse
 from backend.service import ChatService
 
 settings = Settings.from_env()
@@ -33,6 +39,14 @@ def health() -> HealthResponse:
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(request: ChatRequest) -> ChatResponse:
     return service.chat(request)
+
+
+@app.get("/api/dashboard/kpi", response_model=DashboardKpiResponse)
+def get_dashboard_kpis() -> DashboardKpiResponse:
+    try:
+        return service.get_dashboard_kpis()
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Failed to load KPIs") from exc
 
 
 @app.get("/api/sessions/{session_id}/history", response_model=SessionHistoryResponse)
