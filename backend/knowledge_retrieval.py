@@ -56,7 +56,11 @@ class KnowledgeStore:
             except ImportError as exc:
                 raise KnowledgeUnavailable("qdrant-client is required for knowledge retrieval") from exc
             if self.settings.qdrant_url and self.settings.qdrant_api_key:
-                self._client = QdrantClient(url=self.settings.qdrant_url, api_key=self.settings.qdrant_api_key)
+                self._client = QdrantClient(
+                    url=self.settings.qdrant_url,
+                    api_key=self.settings.qdrant_api_key,
+                    timeout=30,
+                )
             else:
                 self.settings.qdrant_local_path.mkdir(parents=True, exist_ok=True)
                 self._client = QdrantClient(path=str(self.settings.qdrant_local_path))
@@ -89,13 +93,15 @@ class KnowledgeStore:
         )
 
     def search(self, collection: str, query: str, limit: int) -> list[dict]:
-        self._ensure_collection(collection)
         try:
+            self._ensure_collection(collection)
             points = self._get_client().query_points(
                 collection_name=collection,
                 query=self._embed(query),
                 limit=limit,
             ).points
+        except KnowledgeUnavailable:
+            raise
         except Exception as exc:
             raise KnowledgeUnavailable(f"Knowledge search failed: {exc}") from exc
         return [
