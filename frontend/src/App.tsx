@@ -157,8 +157,8 @@ export default function App() {
   return <main className={`app-shell ${sidebarCollapsed ? 'collapsed' : ''}`}>
     <aside className="sidebar">
       <div className="brand">
-        <span className="brand-mark"><Sparkles size={17} /></span>
-        <span className="brand-text">dash</span>
+        <span className="brand-mark"><span style={{fontWeight: 900, fontSize: '14px', letterSpacing: '-1px'}}>3M</span></span>
+        <span className="brand-text">3M Ontologist</span>
         <button className="sidebar-toggle" onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>
           {sidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
@@ -214,7 +214,7 @@ export default function App() {
                 <Answer answer={turn.answer} />
               </div>
             ))}
-            <form className="query-box" onSubmit={submit}><textarea value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your retail data..." rows={3} /><div className="query-actions"><span>Read-only analysis · 10 GB cost threshold</span><button className="send" type="submit" disabled={busy || !question.trim()}>{busy ? <LoaderCircle className="spin" size={18} /> : <ArrowUp size={18} />}<span>{busy ? "Thinking" : "Ask Dash"}</span></button></div></form>
+            <form className="query-box" onSubmit={submit}><textarea value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about your retail data..." rows={3} /><div className="query-actions"><span>Read-only analysis · 10 GB cost threshold</span><button className="send" type="submit" disabled={busy || !question.trim()}>{busy ? <LoaderCircle className="spin" size={18} /> : <ArrowUp size={18} />}<span>{busy ? "Thinking" : "Ask 3M Ontologist"}</span></button></div></form>
             {error && <div className="notice error">{error}</div>}
             {busy && <div className="thinking"><LoaderCircle className="spin" size={18} /><span>Analysing your question...</span></div>}
           </>
@@ -230,7 +230,7 @@ function Answer({ answer }: { answer: ChatResponse }) {
   // Log internal execution metadata to the browser console instead of
   // cluttering the UI with scan sizes, guard status, and row counts.
   if (answer.cost_estimate) {
-    console.group("[Dash] Query execution metadata");
+    console.group("[3M Ontologist] Query execution metadata");
     console.log("Status       :", answer.status);
     console.log("Estimated GB :", answer.cost_estimate.gigabytes?.toFixed(2) ?? "n/a");
     console.log("Guard status :", answer.cost_estimate.approved ? "Approved" : "Blocked");
@@ -239,7 +239,7 @@ function Answer({ answer }: { answer: ChatResponse }) {
   }
 
   return <section className="answer">
-    <div className="answer-head"><div><span className="eyebrow">DASH RESPONSE</span><h3>{answer.status === "approval_required" ? "Approval needed" : "Analysis complete"}</h3></div><span className={`status ${answer.status}`}><Gauge size={14} /> {answer.status.replace("_", " ")}</span></div>
+    <div className="answer-head"><div><span className="eyebrow">3M ONTOLOGIST RESPONSE</span><h3>{answer.status === "approval_required" ? "Approval needed" : "Analysis complete"}</h3></div><span className={`status ${answer.status}`}><Gauge size={14} /> {answer.status.replace("_", " ")}</span></div>
     <p className="insight">{answer.insight}</p>
     {answer.validation.warnings.length > 0 && <div className="notice">{answer.validation.warnings.join(" ")}</div>}
     {answer.validated_sql && <details><summary>View validated SQL</summary><pre>{answer.validated_sql}</pre></details>}
