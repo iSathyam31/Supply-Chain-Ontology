@@ -342,3 +342,51 @@ python -m compileall -q backend
 ```
 
 The Cortex client is in [backend/cortex_analyst.py](backend/cortex_analyst.py). It sends questions to Cortex Analyst, extracts generated SQL, and does not execute SQL yet. SQL validation, cost gating, and execution are the next implementation slice.
+
+## System Architecture
+
+![Supply Chain Architecture](docs/architecture.png)
+
+The following diagram outlines the complete end-to-end flow of the Supply Chain Ontology application, from natural language input to data visualization.
+
+```mermaid
+graph TD
+    User([User]) -->|Natural Language| Frontend(React App)
+    Frontend -->|/api/chat| API(FastAPI Backend)
+    
+    subgraph Backend Services
+        API --> KR[Knowledge Retrieval]
+        KR -->|Fetch Context| Qdrant[(Qdrant Vector DB)]
+        
+        API --> CA[Cortex Analyst Client]
+        API --> SG[SQL Guard & Cost Gater]
+        API --> SE[Snowflake Executor]
+        API --> CS[Chat Store]
+    end
+    
+    subgraph AWS
+        Bedrock(Amazon Bedrock Titan)
+        KR -.->|Embed Queries| Bedrock
+    end
+    
+    subgraph Snowflake
+        CA -->|NL to SQL| Cortex(Cortex Analyst REST API)
+        Cortex -.->|Reads Schema| SV(Semantic View: RETAIL_SALES_SPIKE)
+        
+        SG -->|EXPLAIN Query| WH[Snowflake Warehouse]
+        SE -->|Execute Validated SQL| WH
+        
+        WH -.->|Scans 100TB| TPCDS(TPC-DS SF100TCL Facts)
+        WH -.->|Scans 10GB Fast Mode| TPCDS_FAST(TPC-DS SF10TCL Facts)
+        
+        CS -->|Persists History| MetaDB[(APP.MESSAGES)]
+    end
+```
+
+### Core Components
+1. **Frontend (React + Recharts)**: Provides the Chat Builder and AI Dashboard. It supports "Fast Mode" toggling and dynamic chart generation.
+2. **Knowledge Retrieval**: Embeds the user's question using AWS Bedrock and retrieves relevant few-shot SQL examples from Qdrant to improve Cortex Analyst accuracy.
+3. **Cortex Analyst**: Translates natural language into Snowflake SQL based on the defined `SUPPLY_CHAIN_ONTOLOGY_METADATA.DASH.RETAIL_SALES_SPIKE` semantic view.
+4. **SQL Guard & Cost Gater**: Intercepts the generated SQL, validates it for read-only safety, and runs an `EXPLAIN` query. If the projected byte-scan exceeds the 100GB threshold (and Fast Mode is off), execution is paused for user approval.
+5. **Snowflake Executor**: Executes the query against the actual TPC-DS Snowflake dataset. If "Fast Mode" is enabled, the query is dynamically re-routed to a 10GB sub-sample view for low-latency iteration.
+6. **Chat Store**: Asynchronously persists all chat turns, SQL outputs, and metadata metrics to Snowflake for session hydration.
