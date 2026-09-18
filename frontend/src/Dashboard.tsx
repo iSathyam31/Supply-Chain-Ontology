@@ -94,9 +94,9 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
 
         setChartData({
           data: formattedData,
-          xAxis: xCol,
-          yAxis: yCol,
-          type: result.rows.length > 15 || xCol.toLowerCase().includes("date") ? "line" : "bar"
+          xAxis: xCol as string,
+          yAxis: yCol as string,
+          type: result.rows.length > 15 || (xCol as string).toLowerCase().includes("date") ? "line" : "bar"
         });
       } else {
         setError("Could not generate a chart from the result. Try asking for a metric grouped by a dimension (e.g. 'Revenue by month').");
@@ -193,7 +193,7 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
                     <XAxis dataKey={chartData.xAxis} tickFormatter={(val) => formatValue(val)} tick={{fill: '#888', fontSize: 12}} tickMargin={12} angle={chartData.data.length > 5 ? -45 : 0} textAnchor={chartData.data.length > 5 ? "end" : "middle"} stroke="rgba(255,255,255,0.1)" />
                     <YAxis tickFormatter={(val) => formatValue(val)} tick={{fill: '#888', fontSize: 12}} stroke="rgba(255,255,255,0.1)" />
                     <Tooltip 
-                      formatter={(value: number) => formatValue(value)}
+                      formatter={(value: any) => formatValue(value)}
                       contentStyle={{ backgroundColor: 'rgba(20,20,20,0.9)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', backdropFilter: 'blur(10px)' }}
                     />
                     <Bar dataKey={chartData.yAxis} fill="url(#colorGradient)" radius={[6, 6, 0, 0]} />
@@ -210,7 +210,7 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
                     <XAxis dataKey={chartData.xAxis} tickFormatter={(val) => formatValue(val)} tick={{fill: '#888', fontSize: 12}} tickMargin={12} stroke="rgba(255,255,255,0.1)" />
                     <YAxis tickFormatter={(val) => formatValue(val)} tick={{fill: '#888', fontSize: 12}} stroke="rgba(255,255,255,0.1)" />
                     <Tooltip 
-                      formatter={(value: number) => formatValue(value)}
+                      formatter={(value: any) => formatValue(value)}
                       contentStyle={{ backgroundColor: 'rgba(20,20,20,0.9)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', backdropFilter: 'blur(10px)' }}
                     />
                     <Line type="monotone" dataKey={chartData.yAxis} stroke="#4ade80" strokeWidth={3} dot={{r: 4, fill: '#3b82f6', strokeWidth: 0}} activeDot={{r: 6, fill: '#4ade80'}} />
