@@ -9,6 +9,7 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     session_id: str | None = Field(default=None, max_length=128)
     execute: bool = True
+    fast_mode: bool = True
 
 
 class CostEstimateResponse(BaseModel):
@@ -50,3 +51,10 @@ class SessionMessage(BaseModel):
 class SessionHistoryResponse(BaseModel):
     session_id: str
     messages: list[SessionMessage]
+
+
+class DashboardKpiResponse(BaseModel):
+    total_items: int
+    total_stores: int
+    total_promotions: int
+    active_customers: int

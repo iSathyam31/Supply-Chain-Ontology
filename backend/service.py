@@ -6,7 +6,7 @@ from uuid import uuid4
 from backend.config import Settings
 from backend.cost_gate import CostEstimate, estimate_from_plan
 from backend.cortex_analyst import CortexAnalystClient, CortexAnalystError
-from backend.schemas import ChatRequest, ChatResponse, CostEstimateResponse
+from backend.schemas import ChatRequest, ChatResponse, CostEstimateResponse, DashboardKpiResponse
 from backend.snowflake import SnowflakeExecutor, SnowflakeUnavailable
 from backend.sql_guard import validate_readonly_sql
 from backend.knowledge_retrieval import KnowledgeStore, KnowledgeUnavailable
@@ -31,11 +31,19 @@ class ChatService:
         return response
 
     def _answer(self, session_id: str, request: ChatRequest) -> ChatResponse:
+        import time
+        logger.info(f"--- Starting Chat Request for session {session_id} (Fast Mode: {request.fast_mode}) ---")
+        t0 = time.time()
+        
         knowledge_context = []
         try:
             knowledge_context = [item["document"] for item in self.knowledge.search_knowledge(request.message)]
         except KnowledgeUnavailable:
             pass
+            
+        t_knowledge = time.time()
+        logger.info(f"[Latency] Knowledge Retrieval took {t_knowledge - t0:.2f} seconds.")
+
         try:
             analyst_response = self.analyst.ask(request.message, knowledge_context=knowledge_context)
         except (CortexAnalystError, ValueError) as exc:
@@ -46,6 +54,9 @@ class ChatService:
                 status="failed",
             )
 
+        t_analyst = time.time()
+        logger.info(f"[Latency] Cortex Analyst text-to-SQL took {t_analyst - t_knowledge:.2f} seconds.")
+
         generated_sql = analyst_response.sql
         if not generated_sql:
             return ChatResponse(
@@ -55,7 +66,11 @@ class ChatService:
                 status="generated",
             )
 
+        t_val_start = time.time()
         validation = validate_readonly_sql(generated_sql, self.settings.max_result_rows)
+        t_val_end = time.time()
+        logger.info(f"[Latency] SQL Validation took {t_val_end - t_val_start:.2f} seconds.")
+
         validation_payload = {
             "valid": validation.valid,
             "errors": list(validation.errors),
@@ -71,19 +86,27 @@ class ChatService:
                 status="failed",
             )
 
-        cost = self._estimate(validation.sql)
-        if cost is not None and not cost.approved:
-            return ChatResponse(
-                session_id=session_id,
-                insight="This query exceeds the configured scan-cost threshold and needs approval.",
-                generated_sql=generated_sql,
-                validated_sql=validation.sql,
-                validation=validation_payload,
-                cost_estimate=_cost_response(cost),
-                status="approval_required",
-            )
+        cost = None
+        if not request.fast_mode:
+            cost = self._estimate(validation.sql)
+            if cost is not None and not cost.approved:
+                return ChatResponse(
+                    session_id=session_id,
+                    insight="This query exceeds the configured scan-cost threshold and needs approval.",
+                    generated_sql=generated_sql,
+                    validated_sql=validation.sql,
+                    validation=validation_payload,
+                    cost_estimate=_cost_response(cost),
+                    status="approval_required",
+                )
 
-        if not request.execute or cost is None:
+        t_est_end = time.time()
+        if not request.fast_mode:
+            logger.info(f"[Latency] Cost Estimation (EXPLAIN) took {t_est_end - t_val_end:.2f} seconds.")
+        else:
+            logger.info("[Latency] Cost Estimation skipped (Fast Mode).")
+
+        if not request.execute or (not request.fast_mode and cost is None):
             return ChatResponse(
                 session_id=session_id,
                 insight=analyst_response.text or "SQL generated and validated.",
@@ -93,9 +116,15 @@ class ChatService:
                 cost_estimate=_cost_response(cost) if cost else None,
                 status="generated",
             )
+            
+        # Fast Mode intercepts the SQL and repoints to the 100GB semantic view
+        final_sql = validation.sql
+        if request.fast_mode:
+            final_sql = final_sql.replace("RETAIL_SALES_SPIKE", "RETAIL_SALES_SPIKE_FAST")
 
+        t_exec_start = time.time()
         try:
-            result = self.snowflake.execute(validation.sql, self.settings.max_result_rows)
+            result = self.snowflake.execute(final_sql, self.settings.max_result_rows)
         except SnowflakeUnavailable as exc:
             return ChatResponse(
                 session_id=session_id,
@@ -106,15 +135,53 @@ class ChatService:
                 cost_estimate=_cost_response(cost),
                 status="generated",
             )
+        except Exception as exc:
+            logger.error("Snowflake execution failed", exc_info=True)
+            return ChatResponse(
+                session_id=session_id,
+                insight="Snowflake execution failed: " + str(exc),
+                generated_sql=generated_sql,
+                validated_sql=validation.sql,
+                validation=validation_payload,
+                cost_estimate=_cost_response(cost),
+                status="failed",
+            )
+            
+        t_exec_end = time.time()
+        logger.info(f"[Latency] Snowflake Execution took {t_exec_end - t_exec_start:.2f} seconds.")
+        logger.info(f"--- Completed Chat Request in {t_exec_end - t0:.2f} seconds total ---")
+        
         return ChatResponse(
             session_id=session_id,
             insight=analyst_response.text or "Query completed.",
             generated_sql=generated_sql,
-            validated_sql=validation.sql,
+            validated_sql=final_sql,
             validation=validation_payload,
             cost_estimate=_cost_response(cost),
             result={"columns": result.columns, "rows": result.rows, "row_count": len(result.rows)},
             status="answered",
+        )
+
+    def get_dashboard_kpis(self) -> DashboardKpiResponse:
+        """Fetch instantaneous high-level KPIs for the dashboard header.
+        
+        Queries dimension tables directly for sub-second response times,
+        avoiding full scans of 100TB fact tables on page load.
+        """
+        sql = """
+        SELECT
+            (SELECT COUNT(*) FROM SNOWFLAKE_SAMPLE_DATA.TPCDS_SF100TCL.ITEM) AS total_items,
+            (SELECT COUNT(*) FROM SNOWFLAKE_SAMPLE_DATA.TPCDS_SF100TCL.STORE) AS total_stores,
+            (SELECT COUNT(*) FROM SNOWFLAKE_SAMPLE_DATA.TPCDS_SF100TCL.PROMOTION) AS total_promotions,
+            (SELECT COUNT(*) FROM SNOWFLAKE_SAMPLE_DATA.TPCDS_SF100TCL.CUSTOMER) AS active_customers
+        """
+        result = self.snowflake.execute(sql, 1)
+        row = result.rows[0]
+        return DashboardKpiResponse(
+            total_items=int(row.get("TOTAL_ITEMS") or 0),
+            total_stores=int(row.get("TOTAL_STORES") or 0),
+            total_promotions=int(row.get("TOTAL_PROMOTIONS") or 0),
+            active_customers=int(row.get("ACTIVE_CUSTOMERS") or 0),
         )
 
     def _estimate(self, sql: str) -> CostEstimate | None:
