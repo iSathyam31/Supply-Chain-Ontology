@@ -114,7 +114,7 @@ Your current region is `AWS_AP_SOUTHEAST_7`.
 
 ### 2. Create the application role and grants
 
-Run [scripts/cortex_setup.sql](scripts/cortex_setup.sql) as `ACCOUNTADMIN`. It creates the application role, a small warehouse for SQL execution, and the grants needed by the backend. It does not create credentials.
+Run [scripts/cortex_setup.sql](scripts/cortex_setup.sql) as `ACCOUNTADMIN`. It creates the application role, a small warehouse for SQL execution, and the grants needed by the backend. It does not create credential.
 
 ### 3. Create a backend token
 
