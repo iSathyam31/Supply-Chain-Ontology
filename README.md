@@ -304,7 +304,7 @@ PY
 
 Chat sessions and messages are stored in Snowflake, not in memory or the
 browser. This means conversations survive backend restarts and are shared
-across any number of backend instances.
+across any number of backend instance.
 
 Run once as `ACCOUNTADMIN`:
 
