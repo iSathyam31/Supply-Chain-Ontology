@@ -449,9 +449,7 @@ class ChatService:
                 yoy=pct_change(store_rev_spark),
                 sparkline=[round(v / 1_000_000, 2) for v in store_rev_spark],  # in $M for chart scale
                 description=(
-                    "Sum of SS_EXT_SALES_PRICE from TPCDS_SF100TCL.STORE_SALES joined to DATE_DIM "
-                    "where D_YEAR = 2001, grouped by D_MOY. Extended sales price = quantity × list price × (1 − discount). "
-                    "This is gross revenue before returns and markdowns."
+                    "Gross physical store sales across 2001, computed by summing monthly extended sales prices in STORE_SALES."
                 ),
                 tags=["LIVE", "STORE_SALES", "SF100TCL"],
                 query="Show total store revenue by month in 2001",
@@ -480,9 +478,7 @@ class ChatService:
                 target_value=0.15,
                 target_label="15% benchmark",
                 description=(
-                    "Count of STORE_RETURNS rows divided by COUNT of STORE_SALES transactions "
-                    "for the same month, joined to DATE_DIM. Measures what fraction of store "
-                    "transactions result in at least one return line. Lower is better."
+                    "Monthly return frequency, measured as total STORE_RETURNS lines divided by completed store sales transactions."
                 ),
                 tags=["LIVE", "STORE_RETURNS", "SF100TCL"],
                 query="Show store return rate by month in 2001",
@@ -511,9 +507,7 @@ class ChatService:
                 target_value=0.0,
                 target_label="break-even = 0%",
                 description=(
-                    "SUM(SS_NET_PROFIT) / SUM(SS_EXT_SALES_PRICE) per month from STORE_SALES. "
-                    "SS_NET_PROFIT in TPC-DS represents the store's net profit after cost of goods. "
-                    "A ratio of sums (not average of ratios) to avoid small-transaction distortion."
+                    "Retail store profitability ratio, computed as total net profit over gross sales price from STORE_SALES."
                 ),
                 tags=["LIVE", "STORE_SALES", "SF100TCL"],
                 query="Show net profit margin by month in 2001",
@@ -536,9 +530,7 @@ class ChatService:
                 yoy=pct_change(catalog_spark),
                 sparkline=[round(v / 1_000_000, 2) for v in catalog_spark],
                 description=(
-                    "SUM(CS_EXT_SALES_PRICE) from TPCDS_SF100TCL.CATALOG_SALES joined to DATE_DIM "
-                    "where D_YEAR = 2001, grouped by D_MOY. Catalog channel includes all mail-order "
-                    "and phone-order transactions in the TPC-DS model."
+                    "Gross mail-order and catalog sales across 2001, aggregated monthly from CATALOG_SALES."
                 ),
                 tags=["LIVE", "CATALOG_SALES", "SF100TCL"],
                 query="Show catalog revenue by month in 2001",
@@ -561,9 +553,7 @@ class ChatService:
                 yoy=pct_change(web_spark),
                 sparkline=[round(v / 1_000_000, 2) for v in web_spark],
                 description=(
-                    "SUM(WS_EXT_SALES_PRICE) from TPCDS_SF100TCL.WEB_SALES joined to DATE_DIM "
-                    "where D_YEAR = 2001, grouped by D_MOY. Web channel covers all e-commerce "
-                    "order lines in the TPC-DS retail model."
+                    "Gross e-commerce sales across 2001, aggregated monthly from WEB_SALES extended sales prices."
                 ),
                 tags=["LIVE", "WEB_SALES", "SF100TCL"],
                 query="Show web revenue by month in 2001",
@@ -587,10 +577,7 @@ class ChatService:
                 yoy=pct_change(inv_spark),
                 sparkline=inv_spark,
                 description=(
-                    "AVG(INV_QUANTITY_ON_HAND) from TPCDS_SF100TCL.INVENTORY joined to DATE_DIM "
-                    "where D_YEAR = 2001, grouped by D_MOY. Each row in INVENTORY is a snapshot of "
-                    "one item at one warehouse on one date. Averaging across all item-warehouse pairs "
-                    "gives the typical on-hand buffer. Lower is leaner; higher indicates overstocking."
+                    "Average warehouse stocking levels across 2001, computed by averaging monthly on-hand units from INVENTORY."
                 ),
                 tags=["LIVE", "INVENTORY", "SF100TCL"],
                 query="Show average inventory on hand by month in 2001",
