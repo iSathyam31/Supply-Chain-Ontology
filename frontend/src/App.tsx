@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
-import { ArrowUp, BarChart3, Database, Gauge, LoaderCircle, Plus, ShieldCheck, Sparkles, ChevronLeft, ChevronRight, Activity } from "lucide-react";
+import { ArrowUp, BarChart3, Database, Gauge, LoaderCircle, Plus, ShieldCheck, Sparkles, ChevronLeft, ChevronRight, Activity, MapPin } from "lucide-react";
 import GovernedAnalytics from "./GovernedAnalytics";
+import AppTour, { useTour } from "./AppTour";
 
 // ── Number formatting ─────────────────────────────────────────────────────────
 // Detects large numeric values and renders them as T / B / M / K so raw
@@ -107,6 +108,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [error, setError] = useState("");
+  const { isOpen: tourOpen, startTour, closeTour } = useTour();
 
   useEffect(() => {
     let cancelled = false;
@@ -156,6 +158,9 @@ export default function App() {
   }
 
   return <main className={`app-shell ${sidebarCollapsed ? 'collapsed' : ''}`}>
+    {/* ── Product Tour Overlay ── */}
+    <AppTour isOpen={tourOpen} onClose={closeTour} />
+
     <aside className="sidebar">
       <div className="brand">
         <span className="brand-mark"><span style={{ fontWeight: 900, fontSize: '14px', letterSpacing: '-1px' }}>3M</span></span>
@@ -166,13 +171,13 @@ export default function App() {
       </div>
 
       <nav className="side-nav">
-        <button className={`nav-btn ${currentView === "chat" ? "active" : ""}`} onClick={() => setCurrentView("chat")}>
+        <button data-tour="nav-chat" className={`nav-btn ${currentView === "chat" ? "active" : ""}`} onClick={() => setCurrentView("chat")}>
           <Database size={16} /> <span className="nav-text">AI Chat</span>
         </button>
-        <button className={`nav-btn ${currentView === "dashboard" ? "active" : ""}`} onClick={() => setCurrentView("dashboard")}>
+        <button data-tour="nav-dashboard" className={`nav-btn ${currentView === "dashboard" ? "active" : ""}`} onClick={() => setCurrentView("dashboard")}>
           <BarChart3 size={16} /> <span className="nav-text">Dashboard</span>
         </button>
-        <button className={`nav-btn ${currentView === "analytics" ? "active" : ""}`} onClick={() => setCurrentView("analytics")}>
+        <button data-tour="nav-analytics" className={`nav-btn ${currentView === "analytics" ? "active" : ""}`} onClick={() => setCurrentView("analytics")}>
           <Activity size={16} /> <span className="nav-text">Governed Analytics</span>
         </button>
       </nav>
@@ -180,6 +185,9 @@ export default function App() {
       <div className="side-copy"><span className="eyebrow">SUPPLY CHAIN ONTOLOGY</span><h1>Ask the<br /><em>warehouse.</em></h1><p>Grounded answers from TPC-DS SF100TCL, protected by a cost-aware execution path.</p></div>
       <button className="new-chat" onClick={startNewChat}>
         <Plus size={14} /> {currentView === "chat" ? "New chat" : "Reset view"}
+      </button>
+      <button className="tour-replay-btn" onClick={startTour} title="Replay product tour">
+        <MapPin size={13} /> <span className="nav-text">Product tour</span>
       </button>
       <div className="side-status"><span className="pulse" /> <span>Semantic view online</span><small>RETAIL_SALES_SPIKE</small></div>
       <div className="side-footer"><span>METADATA</span><strong>SUPPLY_CHAIN_ONTOLOGY_METADATA</strong><span>DATA SOURCE</span><strong>SNOWFLAKE_SAMPLE_DATA</strong></div>
@@ -197,6 +205,7 @@ export default function App() {
 
         <div className="top-meta">
           <button
+            data-tour="fast-mode-toggle"
             className={`fast-mode-toggle ${fastMode ? 'active' : ''}`}
             onClick={() => setFastMode(!fastMode)}
             title={fastMode ? "Fast Mode: Queries 10GB sample for instant prototyping" : "Deep Mode: Queries full 100GB database"}
