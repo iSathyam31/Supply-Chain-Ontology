@@ -71,21 +71,18 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
           return lower.includes("total") || lower.includes("sum") || lower.includes("revenue") || lower.includes("profit") || lower.includes("amount") || lower.includes("count") || lower.includes("units");
         });
 
-        let xCol = result.columns.find((c) => {
-          if (c === yCol) return false;
-          const lower = c.toLowerCase();
-          return lower.includes("date") || lower.includes("month") || lower.includes("year") ||
-            lower.includes("name") || lower.includes("category") || lower.includes("reason") || lower.includes("state") || lower.includes("store");
+        if (!yCol) {
+          yCol = result.columns.find(c => typeof result.rows[0][c] === 'number') || result.columns[1];
+        }
+
+        const candidates = result.columns.filter(c => c !== yCol);
+        candidates.sort((a, b) => {
+          const uniqueA = new Set(result.rows.map(r => r[a])).size;
+          const uniqueB = new Set(result.rows.map(r => r[b])).size;
+          return uniqueB - uniqueA;
         });
 
-        if (!yCol && !xCol) {
-          xCol = result.columns[0];
-          yCol = result.columns[1];
-        } else if (!yCol) {
-          yCol = result.columns.find((c) => c !== xCol) || result.columns[1];
-        } else if (!xCol) {
-          xCol = result.columns.find((c) => c !== yCol) || result.columns[0];
-        }
+        let xCol = candidates[0] || result.columns[0];
 
         const formattedData = result.rows.map(row => ({
           ...row,
