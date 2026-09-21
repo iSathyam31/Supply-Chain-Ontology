@@ -4,17 +4,53 @@
 
 ![Supply Chain Architecture](docs/architecture.png)
 
-The following diagram outlines the complete end-to-end flow of the Supply Chain Ontology application, from natural language input to data visualization.
+The diagram above details the end-to-end architecture of the **Supply Chain Ontology** platform — connecting natural language user intents to live enterprise data in Snowflake through semantic ontology mapping, vector RAG retrieval, and governed query execution.
 
+---
 
-### Core Components
-1. **Frontend (React + Recharts)**: Provides the Chat Builder and AI Dashboard. It supports "Fast Mode" toggling and dynamic chart generation.
-2. **Knowledge Retrieval**: Embeds the user's question using AWS Bedrock and retrieves relevant few-shot SQL examples from Qdrant to improve Cortex Analyst accuracy.
-3. **Cortex Analyst**: Translates natural language into Snowflake SQL based on the defined `SUPPLY_CHAIN_ONTOLOGY_METADATA.DASH.RETAIL_SALES_SPIKE` semantic view.
-4. **SQL Guard & Cost Gater**: Intercepts the generated SQL, validates it for read-only safety, and runs an `EXPLAIN` query. If the projected byte-scan exceeds the 100GB threshold (and Fast Mode is off), execution is paused for user approval.
-5. **Snowflake Executor**: Executes the query against the actual TPC-DS Snowflake dataset. If "Fast Mode" is enabled, the query is dynamically re-routed to a 10GB sub-sample view for low-latency iteration.
-6. **Chat Store**: Asynchronously persists all chat turns, SQL outputs, and metadata metrics to Snowflake for session hydration.
+### Key Application Features
 
+1. **AI Chat & Natural Language Query Builder**  
+   - Conversational AI powered by **Snowflake Cortex Analyst & Cortex Agent REST API**.
+   - Accepts natural language supply chain questions (e.g. *"Show store return rates and sales trends for 2001"*).
+   - Generates verified, read-only SQL queries over the `RETAIL_SALES_SPIKE` semantic view.
+   - Interactive SQL preview, explanation modal, execution controls, and dynamic Recharts visualization.
+
+2. **Executive KPI Dashboard**  
+   - Real-time supply chain operational metrics overview.
+   - Displays gross revenues across Store, Catalog, and Web channels alongside item count, store count, active customers, and active promotions.
+   - Fast 1-click query execution shortcuts directly into AI Chat.
+
+3. **Governed Analytics & Sampling Engine**  
+   - Sub-second canonical metric generation over the **100 GB+** `SNOWFLAKE_SAMPLE_DATA.TPCDS_SF100TCL` dataset.
+   - Utilizes `TABLESAMPLE SYSTEM (1)` micro-partition block sampling (~1 GB scanned) for fast turnaround without warehouse timeouts.
+   - Sum metrics are scaled by $\times 100$ while ratio metrics (profit margin, return rate) use sampling-invariant mathematical properties.
+   - In-memory 1-hour server caching, auto-retry on cold-start timeouts, and granular status reporting.
+
+---
+
+### Core Architectural Layers
+
+1. **Frontend Layer (`React` + `TypeScript` + `Vite` + `Recharts`)**
+   - Single-page application presenting AI Chat, Executive Dashboard, and Governed Analytics.
+   - Built-in query execution controls, prompt templates, sparklines, metric drilldown modals, and dark-mode glassmorphic styling.
+
+2. **Knowledge Retrieval & Few-Shot RAG (`AWS Bedrock` + `Qdrant`)**
+   - **Embedding Engine**: Uses Amazon Bedrock `amazon.titan-embed-text-v2:0` to convert user prompts into 1024-dimensional vector embeddings.
+   - **Vector Database**: Queries local `.qdrant` (or Qdrant Cloud) vector index to retrieve domain ontology context and relevant few-shot SQL examples before invoking Cortex Analyst, maximizing translation accuracy.
+
+3. **Backend Orchestration & Safety Layer (`FastAPI` + `Python`)**
+   - **SQL Safety Guard & Cost Gater**: Inspects generated SQL for write safety (`SELECT` only), performs query cost estimation (`EXPLAIN` byte-scan), and enforces safety limits.
+   - **Sampling & Fast Mode Router**: Manages TABLESAMPLE routing for ultra-fast iterative dashboard loads against massive fact tables (`STORE_SALES`, `STORE_RETURNS`, `CATALOG_SALES`, `WEB_SALES`, `INVENTORY`).
+   - **Session & History Manager**: Manages session state and conversation memory.
+
+4. **AI & Semantic Layer (`Snowflake Cortex Analyst / Agent`)**
+   - **Cortex Analyst API**: Translates user intents into Snowflake SQL using the `SUPPLY_CHAIN_ONTOLOGY_METADATA.DASH.RETAIL_SALES_SPIKE` semantic model.
+   - Encapsulates multi-table joins across `STORE_SALES`, `STORE_RETURNS`, `ITEM`, `STORE`, `DATE_DIM`, `CUSTOMER`, `PROMOTION`, and `DEMOGRAPHICS`.
+
+5. **Data Lake & Persistence Layer (`Snowflake Cloud`)**
+   - **Data Lake**: Live, read-only queries against `SNOWFLAKE_SAMPLE_DATA.TPCDS_SF100TCL`.
+   - **Chat History & Metadata Store**: Asynchronously persists all chat sessions and messages in `SUPPLY_CHAIN_ONTOLOGY_METADATA.APP.SESSIONS` and `SUPPLY_CHAIN_ONTOLOGY_METADATA.APP.MESSAGES`.
 
 ---
 
