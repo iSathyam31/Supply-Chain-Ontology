@@ -81,7 +81,7 @@ schemas, semantic view, application role, XSMALL warehouses, knowledge tables,
 grants, and Cortex Search services. It does not create a password or copy any
 TPC-DS data.
 
-Before running it, confirm the replacement account can see the shared source:
+Before running it, confirm the replacement account can see the shared sources:
 
 ```sql
 SELECT CURRENT_ACCOUNT(), CURRENT_REGION(), CURRENT_ROLE();
