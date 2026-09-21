@@ -35,6 +35,32 @@ class ChatService:
         logger.info(f"--- Starting Chat Request for session {session_id} (Fast Mode: {request.fast_mode}) ---")
         t0 = time.time()
         
+        raw_history = []
+        try:
+            raw_history = self.chat_store.get_history(session_id, limit=10)
+        except ChatStoreUnavailable:
+            pass
+            
+        cortex_history = []
+        last_user_msg = None
+        for msg in raw_history:
+            if msg["role"] == "user":
+                last_user_msg = msg
+            elif msg["role"] == "assistant" and msg["status"] == "success" and msg.get("generated_sql"):
+                if last_user_msg:
+                    cortex_history.append({
+                        "role": "user",
+                        "content": [{"type": "text", "text": last_user_msg["content"]}]
+                    })
+                    cortex_history.append({
+                        "role": "assistant",
+                        "content": [
+                            {"type": "text", "text": msg["content"] or "Here is the SQL query:"},
+                            {"type": "sql", "statement": msg["generated_sql"]}
+                        ]
+                    })
+                    last_user_msg = None
+
         knowledge_context = []
         try:
             knowledge_context = [item["document"] for item in self.knowledge.search_knowledge(request.message)]
@@ -45,7 +71,11 @@ class ChatService:
         logger.info(f"[Latency] Knowledge Retrieval took {t_knowledge - t0:.2f} seconds.")
 
         try:
-            analyst_response = self.analyst.ask(request.message, knowledge_context=knowledge_context)
+            analyst_response = self.analyst.ask(
+                request.message, 
+                history=cortex_history,
+                knowledge_context=knowledge_context
+            )
         except (CortexAnalystError, ValueError) as exc:
             return ChatResponse(
                 session_id=session_id,

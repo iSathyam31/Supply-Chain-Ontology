@@ -101,7 +101,7 @@ VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                 """SELECT ROLE, CONTENT, GENERATED_SQL, VALIDATED_SQL, STATUS, COST_GB, ROW_COUNT, CREATED_AT
 FROM MESSAGES
 WHERE SESSION_ID = %s
-ORDER BY CREATED_AT ASC
+ORDER BY CREATED_AT DESC
 LIMIT %s""",
                 (session_id, limit),
             )
@@ -112,7 +112,7 @@ LIMIT %s""",
                 if record.get("created_at") is not None and hasattr(record["created_at"], "isoformat"):
                     record["created_at"] = record["created_at"].isoformat()
                 rows.append(record)
-            return rows
+            return rows[::-1]
 
     def delete_session(self, session_id: str) -> None:
         connection = self._connect()

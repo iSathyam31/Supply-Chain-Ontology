@@ -221,10 +221,10 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
               <p>Ready to analyze multi-channel data.</p>
               <div className="chart-suggestions">
                 <button onClick={() => setQuestion("Show me total store revenue by month in 2001")}>Revenue by month</button>
-                <button onClick={() => setQuestion("Top 10 product categories by total store revenue")}>Top 10 categories</button>
-                <button onClick={() => setQuestion("Top 5 stores by total units sold")}>Top 5 stores</button>
-                <button onClick={() => setQuestion("Total net profit grouped by state")}>Profit by state</button>
-                <button onClick={() => setQuestion("Compare total revenue by item brand")}>Revenue by brand</button>
+                <button onClick={() => setQuestion("Top 10 product categories by total store revenue in 2001")}>Top 10 categories</button>
+                <button onClick={() => setQuestion("Top 5 stores by total units sold in 2001")}>Top 5 stores</button>
+                <button onClick={() => setQuestion("Total net profit grouped by state in 2001")}>Profit by state</button>
+                <button onClick={() => setQuestion("Compare total revenue by item brand in 2001")}>Revenue by brand</button>
               </div>
             </div>
           )}
