@@ -12,9 +12,9 @@ export function formatValue(raw: unknown): string {
     const abs = Math.abs(num);
     const sign = num < 0 ? "-" : "";
     if (abs >= 1_000_000_000_000) return `${sign}${(abs / 1_000_000_000_000).toFixed(2)}T`;
-    if (abs >= 1_000_000_000)     return `${sign}${(abs / 1_000_000_000).toFixed(2)}B`;
-    if (abs >= 1_000_000)         return `${sign}${(abs / 1_000_000).toFixed(2)}M`;
-    if (abs >= 10_000)            return `${sign}${(abs / 1_000).toFixed(1)}K`;
+    if (abs >= 1_000_000_000) return `${sign}${(abs / 1_000_000_000).toFixed(2)}B`;
+    if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(2)}M`;
+    if (abs >= 10_000) return `${sign}${(abs / 1_000).toFixed(1)}K`;
     // Smaller numbers: show up to 2 decimal places, drop trailing zeros
     return num % 1 !== 0 ? num.toFixed(2) : str;
   }
@@ -49,10 +49,10 @@ const API_BASE = import.meta.env.VITE_API_URL || "";
 
 const suggestions = [
   "Show me total store revenue by month in 2001",
-  "Top 10 product categories by total store revenue",
-  "Top 5 stores by total units sold",
-  "Total net profit grouped by state",
-  "Compare total revenue by item brand",
+  "Top 10 product categories by total store revenue in 2001",
+  "Top 5 stores by total units sold in 2001",
+  "Total net profit grouped by state in 2001",
+  "Top 10 item brands by total revenue in 2001",
 ];
 
 function getOrCreateSessionId(): string {
@@ -157,13 +157,13 @@ export default function App() {
   return <main className={`app-shell ${sidebarCollapsed ? 'collapsed' : ''}`}>
     <aside className="sidebar">
       <div className="brand">
-        <span className="brand-mark"><span style={{fontWeight: 900, fontSize: '14px', letterSpacing: '-1px'}}>3M</span></span>
+        <span className="brand-mark"><span style={{ fontWeight: 900, fontSize: '14px', letterSpacing: '-1px' }}>3M</span></span>
         <span className="brand-text">3M Ontologist</span>
         <button className="sidebar-toggle" onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>
           {sidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
       </div>
-      
+
       <nav className="side-nav">
         <button className={`nav-btn ${currentView === "chat" ? "active" : ""}`} onClick={() => setCurrentView("chat")}>
           <Database size={16} /> <span className="nav-text">AI Chat</span>
@@ -186,9 +186,9 @@ export default function App() {
           <span className="eyebrow">{currentView === "dashboard" ? "EXECUTIVE DASHBOARD" : "ANALYTICS CONSOLE"}</span>
           <h2>{currentView === "dashboard" ? "Live Insights" : "Retail intelligence"}</h2>
         </div>
-        
+
         <div className="top-meta">
-          <button 
+          <button
             className={`fast-mode-toggle ${fastMode ? 'active' : ''}`}
             onClick={() => setFastMode(!fastMode)}
             title={fastMode ? "Fast Mode: Queries 10GB sample for instant prototyping" : "Deep Mode: Queries full 100GB database"}

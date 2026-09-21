@@ -359,4 +359,50 @@ python -m pip install python-dotenv
 python -m compileall -q backend
 ```
 
-The Cortex client is in [backend/cortex_analyst.py](backend/cortex_analyst.py). It sends questions to Cortex Analyst, extracts generated SQL, and does not execute SQL yet. SQL validation, cost gating, and execution are the next implementation slice.
+The Cortex client is in [backend/cortex_analyst.py](backend/cortex_analyst.py). It sends questions to Cortex Analyst, extracts generated SQL, validates it, evaluates query execution cost, and runs approved SQL queries on Snowflake.
+
+## Running the Application
+
+### Prerequisites & Setup
+
+1. Copy `.env.example` to `.env` at the root of the repository and configure your Snowflake, AWS (Bedrock), and Qdrant credentials.
+2. Install Python dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+### 1. Running the Backend Server (FastAPI)
+
+From the repository root (`Supply-Chain-Ontology`):
+
+1. Activate the Python virtual environment:
+   ```bash
+   source .venv/bin/activate
+   ```
+   *(Note: if `.venv` does not exist yet, create it with `python3 -m venv .venv` and run `pip install -r requirements.txt`)*
+
+2. Launch the FastAPI dev server with `uvicorn`:
+   ```bash
+   uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+   ```
+
+- **API Server Address**: `http://127.0.0.1:8000`
+- **Health Check**: `http://127.0.0.1:8000/api/health`
+- **Interactive API Docs (Swagger UI)**: `http://127.0.0.1:8000/docs`
+
+### 2. Running the Frontend Server (React + Vite)
+
+1. Open a new terminal window, navigate to the `frontend` directory, and install dependencies (if not done already):
+   ```bash
+   cd frontend
+   npm install
+   ```
+
+2. Start the Vite development server:
+   ```bash
+   npm run dev
+   ```
+
+- **Application URL**: `http://localhost:5173`
+- **Backend API Proxy**: `frontend/vite.config.ts` automatically proxies `/api` requests to `http://127.0.0.1:8000`.
+
