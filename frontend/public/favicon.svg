@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b101d"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="cyanEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.8"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="1.5" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Background rounded rect -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bgGrad)" stroke="url(#borderGrad)" stroke-width="2"/>
+
+  <!-- Connected Ontology Node Network -->
+  <g filter="url(#glow)">
+    <!-- Connection lines -->
+    <line x1="32" y1="16" x2="18" y2="28" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+    <line x1="32" y1="16" x2="46" y2="28" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+    <line x1="18" y1="28" x2="22" y2="46" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+    <line x1="46" y1="28" x2="42" y2="46" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+    <line x1="22" y1="46" x2="42" y2="46" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+    <line x1="32" y1="16" x2="32" y2="34" stroke="url(#cyanEmerald)" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+    <line x1="18" y1="28" x2="32" y2="34" stroke="url(#cyanEmerald)" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+    <line x1="46" y1="28" x2="32" y2="34" stroke="url(#cyanEmerald)" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+
+    <!-- Outer Nodes -->
+    <circle cx="32" cy="16" r="4.5" fill="#38bdf8"/>
+    <circle cx="18" cy="28" r="4" fill="#38bdf8"/>
+    <circle cx="46" cy="28" r="4" fill="#38bdf8"/>
+    <circle cx="22" cy="46" r="4" fill="#34d399"/>
+    <circle cx="42" cy="46" r="4" fill="#34d399"/>
+
+    <!-- Central Core Node -->
+    <circle cx="32" cy="34" r="5.5" fill="url(#cyanEmerald)"/>
+  </g>
+</svg>
