@@ -11,7 +11,14 @@ logging.basicConfig(
 
 from backend.chat_store import ChatStoreUnavailable
 from backend.config import Settings
-from backend.schemas import ChatRequest, ChatResponse, DashboardKpiResponse, HealthResponse, SessionHistoryResponse
+from backend.schemas import (
+    CanonicalMetricsResponse,
+    ChatRequest,
+    ChatResponse,
+    DashboardKpiResponse,
+    HealthResponse,
+    SessionHistoryResponse,
+)
 from backend.service import ChatService
 
 settings = Settings.from_env()
@@ -47,6 +54,24 @@ def get_dashboard_kpis() -> DashboardKpiResponse:
         return service.get_dashboard_kpis()
     except Exception as exc:
         raise HTTPException(status_code=500, detail="Failed to load KPIs") from exc
+
+
+@app.get("/api/dashboard/canonical-metrics", response_model=CanonicalMetricsResponse)
+def get_canonical_metrics() -> CanonicalMetricsResponse:
+    from backend.snowflake import SnowflakeUnavailable
+    try:
+        return service.get_canonical_metrics()
+    except SnowflakeUnavailable as exc:
+        # Missing credentials or connector not installed
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        err_str = str(exc)
+        if "timeout" in err_str.lower() or "57014" in err_str or "canceled" in err_str.lower():
+            raise HTTPException(
+                status_code=504,
+                detail=f"Snowflake query timed out. The warehouse may be resuming — please retry in 10s. ({err_str[:200]})"
+            ) from exc
+        raise HTTPException(status_code=500, detail=f"Snowflake query failed: {err_str[:400]}") from exc
 
 
 @app.get("/api/sessions/{session_id}/history", response_model=SessionHistoryResponse)
