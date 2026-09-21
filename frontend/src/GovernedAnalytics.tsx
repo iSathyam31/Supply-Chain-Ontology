@@ -191,7 +191,7 @@ export default function GovernedAnalytics({
           <div className="gov-control-row">
             <span className="gov-ctrl-label">DATASET</span>
             <div className="gov-select-wrapper">
-              <select value="TPCDS_SF100TCL" readOnly>
+              <select value="TPCDS_SF100TCL" onChange={() => {}}>
                 <option value="TPCDS_SF100TCL">TPCDS_SF100TCL (SF100)</option>
               </select>
             </div>
