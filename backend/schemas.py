@@ -58,3 +58,36 @@ class DashboardKpiResponse(BaseModel):
     total_stores: int
     total_promotions: int
     active_customers: int
+
+
+class CanonicalMetricSchema(BaseModel):
+    id: str
+    name: str
+    code: str
+    status: str
+    target_status: str | None = None
+    value: str
+    target: str | None = None
+    forward_outlook: str
+    outlook_details: str
+    pop: str
+    yoy: str
+    sparkline: list[float]
+    target_value: float | None = None
+    target_label: str | None = None
+    description: str
+    tags: list[str]
+    query: str
+    sql_formula: str
+
+
+class CanonicalMetricsResponse(BaseModel):
+    period: str
+    as_of: str
+    governed_metrics_count: int
+    drift_test_status: str
+    ontology_entities: int
+    personas_count: int
+    open_commitments: int
+    metrics: list[CanonicalMetricSchema]
+

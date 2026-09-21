@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
-import { ArrowUp, BarChart3, Database, Gauge, LoaderCircle, Plus, ShieldCheck, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUp, BarChart3, Database, Gauge, LoaderCircle, Plus, ShieldCheck, Sparkles, ChevronLeft, ChevronRight, Activity } from "lucide-react";
+import GovernedAnalytics from "./GovernedAnalytics";
 
 // ── Number formatting ─────────────────────────────────────────────────────────
 // Detects large numeric values and renders them as T / B / M / K so raw
@@ -98,7 +99,7 @@ import Dashboard from "./Dashboard";
 
 export default function App() {
   const [sessionId, setSessionId] = useState(getOrCreateSessionId);
-  const [currentView, setCurrentView] = useState<"dashboard" | "chat">("chat");
+  const [currentView, setCurrentView] = useState<"chat" | "dashboard" | "analytics">("chat");
   const [fastMode, setFastMode] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [question, setQuestion] = useState("");
@@ -171,11 +172,14 @@ export default function App() {
         <button className={`nav-btn ${currentView === "dashboard" ? "active" : ""}`} onClick={() => setCurrentView("dashboard")}>
           <BarChart3 size={16} /> <span className="nav-text">Dashboard</span>
         </button>
+        <button className={`nav-btn ${currentView === "analytics" ? "active" : ""}`} onClick={() => setCurrentView("analytics")}>
+          <Activity size={16} /> <span className="nav-text">Governed Analytics</span>
+        </button>
       </nav>
 
       <div className="side-copy"><span className="eyebrow">SUPPLY CHAIN ONTOLOGY</span><h1>Ask the<br /><em>warehouse.</em></h1><p>Grounded answers from TPC-DS SF100TCL, protected by a cost-aware execution path.</p></div>
       <button className="new-chat" onClick={startNewChat}>
-        <Plus size={14} /> {currentView === "dashboard" ? "Clear chart" : "New chat"}
+        <Plus size={14} /> {currentView === "chat" ? "New chat" : "Reset view"}
       </button>
       <div className="side-status"><span className="pulse" /> <span>Semantic view online</span><small>RETAIL_SALES_SPIKE</small></div>
       <div className="side-footer"><span>METADATA</span><strong>SUPPLY_CHAIN_ONTOLOGY_METADATA</strong><span>DATA SOURCE</span><strong>SNOWFLAKE_SAMPLE_DATA</strong></div>
@@ -183,8 +187,12 @@ export default function App() {
     <section className="workspace">
       <header className="topbar">
         <div>
-          <span className="eyebrow">{currentView === "dashboard" ? "EXECUTIVE DASHBOARD" : "ANALYTICS CONSOLE"}</span>
-          <h2>{currentView === "dashboard" ? "Live Insights" : "Retail intelligence"}</h2>
+          <span className="eyebrow">
+            {currentView === "analytics" ? "GOVERNED ONTOLOGY" : currentView === "dashboard" ? "EXECUTIVE DASHBOARD" : "ANALYTICS CONSOLE"}
+          </span>
+          <h2>
+            {currentView === "analytics" ? "Governed Analytics" : currentView === "dashboard" ? "Live Insights" : "Retail intelligence"}
+          </h2>
         </div>
 
         <div className="top-meta">
@@ -200,8 +208,23 @@ export default function App() {
         </div>
       </header>
       <div className="content">
-        {currentView === "dashboard" ? (
-          <Dashboard key={sessionId} sessionId={sessionId} fastMode={fastMode} />
+        {currentView === "analytics" ? (
+          <GovernedAnalytics
+            onSelectQuery={(q) => {
+              setQuestion(q);
+              setCurrentView("chat");
+            }}
+          />
+        ) : currentView === "dashboard" ? (
+          <Dashboard
+            key={sessionId}
+            sessionId={sessionId}
+            fastMode={fastMode}
+            onSelectQuery={(q) => {
+              setQuestion(q);
+              setCurrentView("chat");
+            }}
+          />
         ) : (
           <>
             {turns.length === 0 && <>

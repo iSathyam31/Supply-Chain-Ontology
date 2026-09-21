@@ -13,7 +13,14 @@ type DashboardKpiResponse = {
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
 
-export default function Dashboard({ sessionId, fastMode }: { sessionId: string, fastMode: boolean }) {
+export default function Dashboard({
+  sessionId,
+  fastMode,
+}: {
+  sessionId: string;
+  fastMode: boolean;
+  onSelectQuery?: (query: string) => void;
+}) {
   const [kpis, setKpis] = useState<DashboardKpiResponse | null>(null);
   const [loadingKpis, setLoadingKpis] = useState(true);
 
@@ -112,7 +119,7 @@ export default function Dashboard({ sessionId, fastMode }: { sessionId: string, 
       <header className="dash-header">
         <div className="dash-header-content">
           <span className="eyebrow">LIVE METRICS</span>
-          <h2>Enterprise Overview</h2>
+          <h2>Enterprise Overview &amp; Chart Studio</h2>
         </div>
       </header>
 
