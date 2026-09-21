@@ -104,7 +104,7 @@ For a shared deployment, create a separate service user and grant it
 
 For shared or production deployments, use OAuth or key-pair authentication instead of a personal token.
 If the first request returns `390432: Network policy is required`, create a
-narrow development network policy. Find the public IP used by your Snowflake
+narrow development network policy. Find the public IP used by your Snowflak
 session:
 
 ```sql
